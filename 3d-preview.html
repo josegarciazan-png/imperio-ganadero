@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imperio Ganadero · Rancho 3D</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102018;color:#fff4dc;font-family:system-ui,Segoe UI,sans-serif}
+#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.top{position:fixed;z-index:2;top:0;left:0;right:0;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(#102018dd,transparent)}
+h1{font-size:clamp(17px,2.4vw,27px);margin:0;text-shadow:0 2px 8px #000;letter-spacing:1px}.sub{font-size:12px;color:#e4d5ae}
+.tools{display:flex;gap:8px;flex-wrap:wrap}button{border:1px solid #d4b36e;background:#533d25eF;color:#fff1cd;border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer}button:hover{background:#80603a}
+.hud{position:fixed;z-index:2;left:16px;bottom:16px;max-width:min(440px,calc(100vw - 32px));padding:12px 14px;background:#102018d9;border:1px solid #b38c4d;border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 25px #0007}.hud b{color:#f0d28f}.hud p{margin:5px 0 0;font-size:12px;color:#e2dfca;line-height:1.5}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#14251b;z-index:5;text-align:center;padding:24px}#loading.hide{display:none}.loader{font-size:18px}
+@media(max-width:600px){.top{align-items:flex-start;flex-direction:column;padding:10px}.tools button{padding:7px 9px;font-size:12px}.hud{bottom:10px;left:10px}.sub{max-width:75vw}}
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div class="top"><div><h1>IMPERIO GANADERO</h1><div class="sub">PROTOTIPO DE RANCHO 3D · EXPLORACIÓN LIBRE</div></div>
+<div class="tools"><button id="home">Vista general</button><button id="near">Acercar</button><button id="far">Alejar</button><button id="rotate">Rotación: activada</button></div></div>
+<div class="hud"><b>Rancho Las Palmas · Vista 3D</b><p>Arrastra para girar la cámara · Usa la rueda para acercarte o alejarte · En teléfono, desliza con un dedo y pellizca para zoom. Esta es la primera maqueta 3D: el siguiente paso será conectar el ganado, edificios y datos de tu partida.</p></div>
+<div id="loading"><div class="loader">🌿 Preparando el rancho 3D…<p style="font-size:12px;color:#d7c9a5">Cargando escenario y modelos</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#world');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4c7);scene.fog=new THREE.FogExp2(0xb6c9ae,.009);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);let target=new THREE.Vector3(0,2,0),radius=39,theta=.65,phi=1.02,autoRotate=true;
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe7f4ff,0x52613a,2));
+const sun=new THREE.DirectionalLight(0xffe2ae,3.1);sun.position.set(-28,42,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const grass=mat(0x62834a),darkGrass=mat(0x456b3e),soil=mat(0x9a7950),wood=mat(0x76502f),cream=mat(0xe7d5ac),roof=mat(0x713b2d),leaf=mat(0x315d36),leaf2=mat(0x477746),leaf3=mat(0x78934c),white=mat(0xe8e1cd),black=mat(0x292b25);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cone(r,h,m,x,y,z,n=7){const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function cylinder(rt,rb,h,m,x,y,z,n=8){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+// rolling distant hills
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=77+(i%3)*5;const h=8+(i%5)*2;const hill=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat(i%2?0x718b60:0x829b6a));hill.scale.set(18,h,13);hill.position.set(Math.cos(a)*r,h-2,Math.sin(a)*r);scene.add(hill)}
+// gentle undulating pasture patches
+for(let i=0;i<85;i++){const x=(Math.random()-.5)*95,z=(Math.random()-.5)*90;if(Math.abs(x)<13&&Math.abs(z)<12)continue;const p=new THREE.Mesh(new THREE.CircleGeometry(1+Math.random()*3,9),i%3?darkGrass:leaf2);p.rotation.x=-Math.PI/2;p.position.set(x,.025,z);p.scale.set(1.3,.7,1);scene.add(p)}
+// ranch lane
+const lane=new THREE.Mesh(new THREE.PlaneGeometry(7,95),soil);lane.rotation.x=-Math.PI/2;lane.position.set(0,.04,4);lane.receiveShadow=true;scene.add(lane);
+// barn and farmhouse
+box(12,6,9,roof,-14,3,1);const barnRoof=new THREE.Mesh(new THREE.ConeGeometry(8.2,4,4),roof);barnRoof.rotation.y=Math.PI/4;barnRoof.position.set(-14,7.7,1);barnRoof.scale.set(1,1,.8);barnRoof.rotation.y=Math.PI/4;barnRoof.castShadow=true;scene.add(barnRoof);
+
+box(4.2,3.5,.25,cream,-14,2,5.63);box(1.8,3.3,.3,wood,-14,1.7,5.82);
+box(9,4,7,cream,15,2,0);const houseRoof=new THREE.Mesh(new THREE.ConeGeometry(7,3.2,4),roof);houseRoof.position.set(15,5.6,0);houseRoof.rotation.y=Math.PI/4;houseRoof.scale.set(1,1,.75);houseRoof.castShadow=true;scene.add(houseRoof);
+box(2,2,.2,wood,15,1,3.62);box(1.4,1.2,.22,mat(0x8bb7b5,.35),12,2.3,3.7);box(1.4,1.2,.22,mat(0x8bb7b5,.35),18,2.3,3.7);
+// silo
+cylinder(2.1,2.1,8,mat(0xb8b8a4),-24,4,-10,16);const siloTop=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.8,16),roof);siloTop.position.set(-24,8.9,-10);scene.add(siloTop);
+// fenced paddocks
+function fence(x1,z1,x2,z2,steps){for(let i=0;i<=steps;i++){const t=i/steps,x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;box(.22,1.4,.22,wood,x,.7,z)}for(let y of [.55,1.15]){const len=Math.hypot(x2-x1,z2-z1);const rail=box(len,.13,.13,cream,(x1+x2)/2,y,(z1+z2)/2);rail.rotation.y=-Math.atan2(z2-z1,x2-x1)}}
+fence(-34,-17,-5,-17,14);fence(-34,13,-5,13,14);fence(-34,-17,-34,13,12);fence(-5,-17,-5,13,12);
+fence(5,-18,34,-18,14);fence(5,13,34,13,14);fence(5,-18,5,13,12);fence(34,-18,34,13,12);
+// stylized but dimensional cattle
+function cow(x,z,scale=1,coat=0xf0eee2,spots=true){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(coat));body.scale.set(1.15,.72,.62);body.position.y=1.35;body.castShadow=true;g.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.48,14,12),mat(coat));head.position.set(.95,1.55,.02);head.castShadow=true;g.add(head);
+const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),mat(0x9b7668));muzzle.scale.set(1,.7,.8);muzzle.position.set(1.3,1.35,.03);g.add(muzzle);
+for(const dx of [-.7,.65])for(const dz of [-.36,.36]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.8,8),mat(coat));leg.position.set(dx,.55,dz);leg.castShadow=true;g.add(leg)}
+const ear1=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),mat(coat));ear1.scale.set(1,.45,1.6);ear1.position.set(.78,1.9,.42);g.add(ear1);const ear2=ear1.clone();ear2.position.z=-.42;g.add(ear2);
+if(spots){const spot=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),black);spot.scale.set(.3,.65,.9);spot.position.set(-.25,1.65,.48);g.add(spot)}
+g.position.set(x,0,z);g.scale.setScalar(scale);g.rotation.y=(Math.random()-.5)*.8;scene.add(g);return g}
+cow(-24,-7,1.25,0xe8e3d5,true);cow(-18,-10,.95,0xf0eee2,true);cow(-11,7,1.05,0x5b4030,false);cow(12,-8,1.15,0xf0eee2,true);cow(23,7,.9,0x8b5b38,false);cow(29,-7,1.1,0xf0eee2,true);
+// tropical trees, trunks and layered crowns
+function tree(x,z,s=1){cylinder(.28*s,.42*s,3.5*s,wood,x,1.75*s,z,7);cone(2.1*s,3.2*s,leaf,x,4.0*s,z,7);cone(1.75*s,2.8*s,leaf2,x,5.2*s,z,7);cone(1.35*s,2.3*s,leaf3,x,6.2*s,z,7)}
+for(let i=0;i<95;i++){let x=(Math.random()-.5)*110,z=(Math.random()-.5)*100;if(Math.abs(x)<39&&Math.abs(z)<23)continue;tree(x,z,.65+Math.random()*.85)}
+// foreground palms
+function palm(x,z,s){cylinder(.22*s,.35*s,6*s,wood,x,3*s,z,8);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const fr=new THREE.Mesh(new THREE.ConeGeometry(.32*s,4.5*s,5),leaf2);fr.position.set(x+Math.cos(a)*1.55*s,6*s+Math.sin(i*2)*.25,z+Math.sin(a)*1.55*s);fr.rotation.z=Math.cos(a)*.55;fr.rotation.x=Math.sin(a)*.55;scene.add(fr)}}
+palm(-43,22,1.2);palm(43,20,1.1);palm(-42,-27,1.0);palm(42,-27,1.2);
+// clouds
+for(let i=0;i<7;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat(0xf3f1df));puff.scale.set(2.5,1,1.3);puff.position.set(j*2,Math.sin(j)*.4,0);cloud.add(puff)}cloud.position.set(-45+i*15,24+(i%3)*3,-55);scene.add(cloud)}
+// rocks / shrubs
+for(let i=0;i<45;i++){const x=(Math.random()-.5)*90,z=(Math.random()-.5)*80;if(Math.abs(x)<38&&Math.abs(z)<22)continue;const shrub=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.6,0),leaf);shrub.position.set(x,.45,z);shrub.scale.y=.7;scene.add(shrub)}
+function updateCamera(){const sin=Math.sin(phi);camera.position.set(target.x+radius*sin*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*sin*Math.cos(theta));camera.lookAt(target)}
+updateCamera();
+let down=false,px=0,py=0,lastTouch=0;
+renderer.domElement.addEventListener('pointerdown',e=>{down=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-px)*.006;phi=Math.max(.28,Math.min(1.48,phi+(e.clientY-py)*.005));px=e.clientX;py=e.clientY;updateCamera()});
+renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointercancel',()=>down=false);
+renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(15,Math.min(90,radius+e.deltaY*.035));updateCamera()},{passive:true});
+document.querySelector('#home').onclick=()=>{target.set(0,2,0);radius=39;theta=.65;phi=1.02;updateCamera()};
+document.querySelector('#near').onclick=()=>{radius=Math.max(15,radius-5);updateCamera()};
+document.querySelector('#far').onclick=()=>{radius=Math.min(90,radius+5);updateCamera()};
+document.querySelector('#rotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.textContent='Rotación: '+(autoRotate?'activada':'pausada')};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();if(autoRotate&&!down){theta+=.0008}sun.position.x=-28+Math.sin(t*.04)*7;renderer.render(scene,camera)}animate();
+document.querySelector('#loading').classList.add('hide');
+</script>
+</body></html>
