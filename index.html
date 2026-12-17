@@ -49,12 +49,13 @@ function startTrip(){
  if(s.money<150)return msg('Necesitas 150 monedas para inscribir al toro.');
  if(Date.now()>s.eventAt-150000){s.eventAt=Date.now()+5*60*1000;save();render();return msg('Se programó una nueva fecha de demostración. Vuelve a iniciar el viaje.');}
  const chosen=(s.toroElegido?bulls.find(a=>a.id===s.toroElegido):null)||bulls[0];
+ if(chosen.health<30)return msg('Ese toro necesita recuperarse antes de viajar a una competencia.');
  s.money-=150;s.trip={status:'traveling',bullId:chosen.id,bullName:chosen.name,startedAt:Date.now(),arrivesAt:Date.now()+90000,corral:'Corral '+(Math.floor(Math.random()*8)+1),water:false,feed:false,rest:false};
  save();render();msg(chosen.name+' salió de Veracruz rumbo a Jalisco.');
 }
 function updateTrip(){if(s.trip&&s.trip.status==='traveling'&&Date.now()>=s.trip.arrivesAt){s.trip.status='arrived';save();if(tab==='jaripeo'||tab==='viajes')render();msg('¡El toro llegó a Jalisco! Ya tiene un corral asignado.');}else{const el=$('tripClock');if(el)el.textContent=clock(s.trip.arrivesAt-Date.now());}}
 function speedTrip(){if(!s.trip||s.trip.status!=='traveling')return msg('No hay un viaje que acelerar.');if(s.premium<5)return msg('No tienes suficientes monedas premium.');s.premium-=5;s.trip.arrivesAt=Date.now();updateTrip();save();render();msg('¡Viaje acelerado! El toro llegó a la plaza.');}
-function prepToro(kind){if(!s.trip||s.trip.status!=='arrived')return;if(kind==='feed'){if(s.feed<3)return msg('No tienes suficiente alimento.');s.feed-=3;s.trip.feed=true;}if(kind==='water')s.trip.water=true;if(kind==='rest')s.trip.rest=true;save();render();msg('Preparación del toro actualizada.');}
+function prepToro(kind){if(!s.trip||s.trip.status!=='arrived')return msg('El toro todavía no está en la plaza.');if(!['water','feed','rest'].includes(kind))return msg('Preparación no reconocida.');if(s.trip[kind])return msg(kind==='feed'?'El toro ya recibió su alimento.':'Esta preparación ya está completa.');if(kind==='feed'){if(s.feed<3)return msg('No tienes suficiente alimento.');s.feed-=3;s.trip.feed=true;}if(kind==='water')s.trip.water=true;if(kind==='rest')s.trip.rest=true;save();render();msg('Preparación del toro actualizada.');}
 function enterArena(){
  if(!s.trip||s.trip.status!=='arrived')return msg('Tu toro debe llegar a la plaza primero.');
  if(!(s.trip.water&&s.trip.feed&&s.trip.rest))return msg('Completa agua, alimento y descanso antes de competir.');
@@ -65,12 +66,14 @@ function enterArena(){
  const score=Math.round(a.gen*.45+a.health*.35+prep+Math.random()*15);
  if(score>=70){const prize=450+score*2;s.money+=prize;s.rep+=25;s.wins++;s.trip.result='¡Gran actuación de '+a.name+'! Puntuación '+score+'/100. Premio: '+prize+' monedas.';}
  else s.trip.result=a.name+' terminó con '+score+'/100. Sigue entrenando y preparando tu ganado.';
+ a.health=Math.max(10,a.health-15);
+ s.trip.result+=' El toro terminó con '+a.health+'% de condición y necesita recuperación.';
  s.trip.status='finished';save();render();msg('La competencia ha terminado.');
 }
 function newEvent(){s.trip=null;s.eventAt=Date.now()+5*60*1000;save();render();msg('Nuevo evento de demostración programado.');}
 function buy(k,c,e,w,g){if(s.money<c)return msg('No tienes monedas suficientes.');s.money-=c;let sex=k==='Vaca'?'Hembra':k==='Toro'?'Macho':(Math.random()<.5?'Hembra':'Macho');let genetics={fuerza:g,bravura:g,agilidad:g,resistencia:g,temperamento:100-g};s.animals.push({id:Math.max(0,...s.animals.map(a=>Number(a.id)||0))+1,name:k+' '+(s.animals.filter(a=>a.kind===k).length+1),kind:k,emoji:e,sex,age:k==='Becerro'?0:2,months:k==='Becerro'?0:24,weight:w,health:90,gen:g,value:c,genetics,parents:null,lineage:'Línea de compra'});s.missions.push('buy');save();render();msg('¡Nuevo animal en el rancho!')}
 function buyFeed(){if(s.money<40)return msg('No tienes monedas suficientes.');s.money-=40;s.feed+=10;save();render()}
-function feedAnimal(id){let a=s.animals.find(x=>x.id===id);if(!a)return msg('No se encontró ese animal.');if(s.feed<5)return msg('Necesitas 5 raciones de alimento.');s.feed-=5;a.health=Math.min(100,a.health+15);a.weight+=5;s.missions.push('feed');save();render();msg(a.name+' fue alimentado.')}
+function feedAnimal(id){let a=s.animals.find(x=>x.id===id);if(!a)return msg('No se encontró ese animal.');if(s.trip&&s.trip.bullId===id&&['traveling','arrived'].includes(s.trip.status))return msg('No puedes alimentar al toro mientras está viajando o en preparación; usa la preparación de la plaza.');if(s.feed<5)return msg('Necesitas 5 raciones de alimento.');s.feed-=5;a.health=Math.min(100,a.health+15);a.weight+=5;s.missions.push('feed');save();render();msg(a.name+' fue alimentado.')}
 function sellAnimal(id){if(s.trip&&s.trip.bullId===id&&['traveling','arrived'].includes(s.trip.status))return msg('No puedes vender un animal inscrito o en traslado.');if(s.animals.length<2)return msg('Conserva al menos un animal.');let a=s.animals.find(x=>x.id===id);if(!a)return msg('No se encontró ese animal.');s.money+=a.value;s.animals=s.animals.filter(x=>x.id!==id);s.market=s.market.filter(x=>x.animalId!==id);save();render()}
 function build(n,c){if(s.buildings.includes(n)||s.money<c)return msg('No puedes construir por ahora.');s.money-=c;s.buildings.push(n);save();render()}
 function compete(){let b=s.animals.filter(a=>a.kind==='Toro').sort((a,b)=>b.gen+b.health-a.gen-a.health)[0];if(!b)return msg('Necesitas un toro.');if(s.money<150)return msg('No tienes para la inscripción.');s.money-=150;s.missions.push('arena');let score=Math.round(b.gen*.55+b.health*.45+Math.random()*20);if(score>=78){let p=450+score*2;s.money+=p;s.rep+=25;s.wins++;msg('¡Gran actuación! Premio: '+p+' monedas.')}else msg('Esta vez no hubo premio.');save();render()}
