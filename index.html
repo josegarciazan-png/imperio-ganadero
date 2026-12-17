@@ -111,6 +111,42 @@ function buyDiamondItem(item){const items={feed:{cost:2000,name:"Paquete de alim
 function enterGame(){const name=$('playerNameInput').value.trim();if(name)s.playerName=name.slice(0,24);s.hasEntered=true;save();$('loginGate').hidden=true;$('gameShell').hidden=false;render();draw()}
 function toggleSound(){s.soundEnabled=!s.soundEnabled;save()}
 function openSettings(){alert('Ajustes de prueba: el progreso se guarda en este navegador. El sonido se puede activar o desactivar desde aquí.')}
-function draw(){let c=$('scene'),x=c.getContext('2d');x.fillStyle='#a8c879';x.fillRect(0,0,720,440);x.fillStyle='#7da65d';x.fillRect(0,120,720,320);x.fillStyle='#c9ad78';x.fillRect(45,140,470,250);x.strokeStyle='#805a35';x.lineWidth=6;x.strokeRect(45,140,470,250);for(let y=180;y<390;y+=55){x.beginPath();x.moveTo(45,y);x.lineTo(515,y);x.stroke()}x.fillStyle='#b64e38';x.fillRect(560,190,130,130);x.fillStyle='#713b2d';x.beginPath();x.moveTo(545,195);x.lineTo(625,125);x.lineTo(705,195);x.fill();let spots=[[145,220],[270,300],[420,220],[465,350],[210,360],[360,170]];s.animals.slice(0,6).forEach((a,i)=>{x.font='36px serif';x.fillText(a.emoji,...spots[i]);x.font='bold 12px Arial';x.fillStyle='#263c27';x.fillText(a.name,spots[i][0],spots[i][1]+18)})}
+function draw(){
+ const c=$('scene'),x=c.getContext('2d'),W=c.width,H=c.height;
+ const grad=x.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#b8d88a');grad.addColorStop(.55,'#8fbd69');grad.addColorStop(1,'#638e4c');x.fillStyle=grad;x.fillRect(0,0,W,H);
+ // Colinas y cielo abierto
+ x.fillStyle='#9fc878';x.beginPath();x.moveTo(0,170);x.quadraticCurveTo(180,65,360,155);x.quadraticCurveTo(570,65,760,150);x.quadraticCurveTo(900,90,1000,145);x.lineTo(1000,560);x.lineTo(0,560);x.fill();
+ x.fillStyle='#7fac5d';x.beginPath();x.moveTo(0,340);x.quadraticCurveTo(250,240,480,340);x.quadraticCurveTo(720,230,1000,320);x.lineTo(1000,560);x.lineTo(0,560);x.fill();
+ // Camino de tierra
+ x.fillStyle='#c7a875';x.beginPath();x.moveTo(690,560);x.quadraticCurveTo(620,430,710,340);x.quadraticCurveTo(790,260,760,205);x.lineTo(830,205);x.quadraticCurveTo(870,300,780,390);x.quadraticCurveTo(720,465,810,560);x.fill();
+ // Arboleda de fondo
+ for(let i=0;i<18;i++){const px=(i*67+23)%1000,py=110+(i%4)*24;x.fillStyle='#456d3c';x.beginPath();x.arc(px,py,22+(i%3)*4,0,Math.PI*2);x.fill();x.fillStyle='#69964b';x.beginPath();x.arc(px-7,py-8,16,0,Math.PI*2);x.fill();}
+ // Sombra y corral principal
+ x.fillStyle='#46623a55';x.beginPath();x.ellipse(435,390,345,125,0,0,Math.PI*2);x.fill();
+ x.fillStyle='#b9915c';x.fillRect(95,215,630,290);
+ x.fillStyle='#d0b17b';x.fillRect(105,225,610,270);
+ // Suelo interior y divisiones
+ x.fillStyle='#b9a071';x.fillRect(120,240,580,235);
+ x.strokeStyle='#805b37';x.lineWidth=8;x.strokeRect(105,225,610,270);
+ x.lineWidth=5;for(let yy=275;yy<485;yy+=62){x.beginPath();x.moveTo(105,yy);x.lineTo(715,yy);x.stroke();}
+ for(let xx=255;xx<700;xx+=150){x.beginPath();x.moveTo(xx,225);x.lineTo(xx,495);x.stroke();}
+ // Postes del cerco
+ x.fillStyle='#5b3e27';for(let xx=105;xx<=715;xx+=50){x.fillRect(xx-4,218,8,285);}
+ // Granero
+ x.fillStyle='#a84d35';x.fillRect(770,265,175,155);x.fillStyle='#713d2d';x.beginPath();x.moveTo(748,275);x.lineTo(855,185);x.lineTo(970,275);x.closePath();x.fill();
+ x.fillStyle='#e0bd7b';x.fillRect(820,315,72,105);x.fillStyle='#5b3927';x.fillRect(829,325,54,95);x.fillStyle='#d7b16e';x.fillRect(850,350,12,70);
+ x.fillStyle='#f1dfb6';x.font='bold 18px system-ui';x.fillText('EL ENCINO',800,300);
+ // Casa pequeña
+ x.fillStyle='#e6d5ad';x.fillRect(790,85,130,95);x.fillStyle='#8d4d36';x.beginPath();x.moveTo(770,95);x.lineTo(855,35);x.lineTo(940,95);x.closePath();x.fill();x.fillStyle='#6d4930';x.fillRect(842,125,34,55);x.fillStyle='#9ec2c9';x.fillRect(805,112,25,25);x.fillRect(885,112,25,25);
+ // Bebedero
+ x.fillStyle='#6c5034';x.fillRect(535,445,105,24);x.fillStyle='#7eb8c4';x.fillRect(541,448,93,12);
+ // Árboles laterales y arbustos
+ for(const [tx,ty] of [[55,245],[65,390],[950,460],[955,205],[740,120]]){x.fillStyle='#65452c';x.fillRect(tx-6,ty,12,42);x.fillStyle='#376b38';x.beginPath();x.arc(tx,ty,29,0,Math.PI*2);x.fill();x.fillStyle='#5b9148';x.beginPath();x.arc(tx-10,ty-10,19,0,Math.PI*2);x.fill();}
+ for(let i=0;i<28;i++){const bx=30+(i*113)%930,by=500+(i%3)*13;x.fillStyle=i%2?'#477c3d':'#6c9d4d';x.beginPath();x.arc(bx,by,5+(i%4),0,Math.PI*2);x.fill();}
+ // Ganado visible en potreros
+ const spots=[[170,300],[330,300],[490,300],[620,300],[190,405],[350,405],[510,405],[650,405],[280,350],[570,350]];
+ s.animals.slice(0,spots.length).forEach((a,i)=>{const [px,py]=spots[i];x.font='39px "Segoe UI Emoji",serif';x.textAlign='center';x.fillText(a.emoji,px,py);x.font='bold 13px system-ui';x.fillStyle='#253a25';x.fillText(a.name,px,py+17);});
+ x.textAlign='left';x.fillStyle='#fff5df';x.font='bold 24px system-ui';x.shadowColor='#263a20';x.shadowBlur=4;x.fillText('RANCHO EL ENCINO',28,42);x.shadowBlur=0;
+}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});render();draw();if(s.hasEntered){$('loginGate').hidden=true;$('gameShell').hidden=false;$('playerNameInput').value=s.playerName||'Ganadero'}else{$('loginGate').hidden=false;$('gameShell').hidden=true;$('playerNameInput').value=s.playerName==='Ganadero'?'':s.playerName}setInterval(()=>{if(s.trip?.status==='traveling'){updateTrip();}if($('eventClock'))$('eventClock').textContent=clock(s.eventAt-Date.now());},1000);
 </script></body></html>
