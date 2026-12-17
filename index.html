@@ -137,6 +137,7 @@ function toggleSound(){s.soundEnabled=!s.soundEnabled;save()}
 function openSettings(){alert('Ajustes de prueba: el progreso se guarda en este navegador. El sonido se puede activar o desactivar desde aquí.')}
 function draw(){
  const c=$('scene'),x=c.getContext('2d'),W=c.width,H=c.height;
+ const useCamera=tab==='ganado'||tab==='rancho';if(useCamera){x.save();x.translate(W/2,H/2);x.rotate(cameraRotation);x.scale(cameraZoom,cameraZoom);x.translate(-W/2,-H/2);}
  const poly=(p,f,s,l=2)=>{x.beginPath();p.forEach((v,i)=>i?x.lineTo(v[0],v[1]):x.moveTo(v[0],v[1]));x.closePath();x.fillStyle=f;x.fill();if(s){x.strokeStyle=s;x.lineWidth=l;x.stroke();}};
  const ell=(a,b,r,t,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,r,t,0,0,Math.PI*2);x.fill();};
  const txt=(v,a,b,z=12,col='#fff0d0',align='left')=>{x.font='700 '+z+'px system-ui';x.textAlign=align;x.fillStyle=col;x.fillText(v,a,b);};
@@ -204,6 +205,7 @@ function draw(){
   x.fillStyle='#8eb76b';x.fillRect(0,0,W,H);poly([[360,560],[520,560],[690,0],[520,0]],'#c7a875');ln([[360,560],[520,0]],'#e2c99a',3);ln([[520,560],[690,0]],'#a9895d',3);x.font='100px serif';x.textAlign='center';x.fillText('🚚',500,330);x.font='48px serif';x.fillText('🐂',590,330);txt('CAMINO A LA COMPETENCIA',28,42,25,'#fff4d5');
  }
  x.textAlign='left';txt('IMPERIO GANADERO',W-24,35,14,'#fff4d5','right');
+ if(useCamera)x.restore();updateCameraLabel();
 }
 
 
@@ -212,7 +214,7 @@ $('scene').addEventListener('pointermove',ev=>{if(!cameraDragging)return;const d
 $('scene').addEventListener('pointerup',ev=>{if(!cameraDragging)return;if(cameraDragging.moved){suppressSceneClick=true;save();}cameraDragging=null;});
 $('scene').addEventListener('pointercancel',()=>{cameraDragging=null;});
 
-$('scene').addEventListener('click',ev=>{const canvas=$('scene'),rect=canvas.getBoundingClientRect(),px=(ev.clientX-rect.left)*canvas.width/rect.width,py=(ev.clientY-rect.top)*canvas.height/rect.height;
+$('scene').addEventListener('click',ev=>{if(suppressSceneClick){suppressSceneClick=false;return;}const canvas=$('scene'),rect=canvas.getBoundingClientRect();let px=(ev.clientX-rect.left)*canvas.width/rect.width,py=(ev.clientY-rect.top)*canvas.height/rect.height;if(tab==='ganado'||tab==='rancho'){const dx=px-canvas.width/2,dy=py-canvas.height/2,co=Math.cos(cameraRotation),si=Math.sin(cameraRotation);px=canvas.width/2+(dx*co+dy*si)/cameraZoom;py=canvas.height/2+(-dx*si+dy*co)/cameraZoom;}
  const hit=sceneTargets.slice().reverse().find(t=>Math.hypot(px-t.x,py-t.y)<=t.r);if(!hit||tab!=='ganado'&&tab!=='rancho')return;
  let html='',title='';
  if(hit.type==='animal'){const a=s.animals.find(v=>v.id===hit.id);if(!a)return;title='🐄 '+a.name;html='<div class="card"><h3>'+a.emoji+' '+a.name+'</h3><p>'+a.kind+' · '+a.age+' años · '+a.weight+' kg</p><p>Condición: '+a.health+'% · Genética: '+a.gen+'/100</p><p>Línea: '+(a.lineage||'Sin dato')+'</p><button onclick="closePanel();tab=\'ganado\';modalOpen=true;render()">Abrir ficha completa</button></div>';}
