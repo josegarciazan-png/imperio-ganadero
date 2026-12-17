@@ -62,8 +62,10 @@ fence(5,-18,34,-18,14);fence(5,13,34,13,14);fence(5,-18,5,13,12);fence(34,-18,34
 const herd=[];function cow(x,z,scale=1,coat=0xf0eee2,spots=true){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(coat));body.scale.set(1.15,.72,.62);body.position.y=1.35;body.castShadow=true;g.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.48,14,12),mat(coat));head.position.set(.95,1.55,.02);head.castShadow=true;g.add(head);
 const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),mat(0x9b7668));muzzle.scale.set(1,.7,.8);muzzle.position.set(1.3,1.35,.03);g.add(muzzle);
-for(const dx of [-.7,.65])for(const dz of [-.36,.36]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.8,8),mat(coat));leg.position.set(dx,.55,dz);leg.castShadow=true;g.add(leg)}
+for(const dx of [-.7,.65])for(const dz of [-.36,.36]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.8,8),mat(coat));leg.position.set(dx,.55,dz);leg.castShadow=true;g.add(leg);const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.16,.17,.18,8),mat(0x302a24));hoof.position.set(dx,.13,dz);hoof.castShadow=true;g.add(hoof)}
 const ear1=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),mat(coat));ear1.scale.set(1,.45,1.6);ear1.position.set(.78,1.9,.42);g.add(ear1);const ear2=ear1.clone();ear2.position.z=-.42;g.add(ear2);
+// Cuernos curvos estilizados y ojos visibles a ambos lados de la cabeza
+for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.105,.62,9),mat(0xd8c9a5));horn.position.set(.68,2.12,side*.27);horn.rotation.z=-.48;horn.rotation.x=side*.28;horn.castShadow=true;g.add(horn);const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),black);eye.position.set(1.08,1.68,side*.405);g.add(eye);const shine=new THREE.Mesh(new THREE.SphereGeometry(.022,7,6),white);shine.position.set(1.105,1.705,side*.463);g.add(shine)}
 // Cola articulada para la animación del ganado
 const tail=new THREE.Group();tail.position.set(-1.02,1.58,0);g.add(tail);
 const tailBone=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,.82,7),mat(coat));tailBone.position.set(-.27,-.34,0);tailBone.rotation.z=-.55;tailBone.castShadow=true;tail.add(tailBone);
