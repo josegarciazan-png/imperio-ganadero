@@ -94,7 +94,7 @@ const coatMat=c=>mat(c), hoofMat=mat(0x302a24), hornMat=mat(0xd8c9a5), udderMat=
 function cattleAnimal(x,z,breedName='Brahman',kind='cow',scale=1){
  const b=breedCatalog.find(v=>v.name===breedName)||breedCatalog[0],g=new THREE.Group();
  const calf=kind==='calf'||kind==='heiferCalf',bull=kind==='bull',young=calf||kind==='heiferCalf';
- const s=young?.66:bull?1.18:1;
+ const s=young ? .66 : bull ? 1.18 : 1;
  const coat=coatMat(b.coat),dark=mat(0x292923);
  const torso=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),coat);
  torso.scale.set(bull?1.28:1.18, bull?.82:.7,.65);torso.position.set(0,1.35*s,0);torso.castShadow=true;g.add(torso);
@@ -135,7 +135,7 @@ function cattleAnimal(x,z,breedName='Brahman',kind='cow',scale=1){
  return g;
 }
 // Muestra representativa: cada raza aparece con un ejemplar; se alternan toros, vacas y becerros.
-breedCatalog.forEach((b,i)=>{const col=i%7,row=Math.floor(i/7);const x=-29+col*9.2,z=-11+row*9.4;const kind=i%3===0?'bull':i%3===1?'cow':'calf';cattleAnimal(x,z,b.name,kind,kind==='bull'?.9:1)});
+breedCatalog.forEach((b,i)=>{const col=i%7,row=Math.floor(i/7);const x=-29+col*9.2,z=-11+row*9.4;const kind=i%3===0?'bull':i%3===1?'cow':'calf';cattleAnimal(x,z,b.name,kind,kind==='bull' ? .9 : 1)});
 // tropical trees, trunks and layered crowns
 function tree(x,z,s=1){cylinder(.28*s,.42*s,3.5*s,wood,x,1.75*s,z,7);cone(2.1*s,3.2*s,leaf,x,4.0*s,z,7);cone(1.75*s,2.8*s,leaf2,x,5.2*s,z,7);cone(1.35*s,2.3*s,leaf3,x,6.2*s,z,7)}
 for(let i=0;i<95;i++){let x=(Math.random()-.5)*110,z=(Math.random()-.5)*100;if(Math.abs(x)<39&&Math.abs(z)<23)continue;tree(x,z,.65+Math.random()*.85)}
