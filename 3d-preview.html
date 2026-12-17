@@ -60,6 +60,25 @@ box(9,4,7,cream,15,2,0);const houseRoof=new THREE.Mesh(new THREE.ConeGeometry(7,
 box(2,2,.2,wood,15,1,3.62);box(1.4,1.2,.22,mat(0x8bb7b5,.35),12,2.3,3.7);box(1.4,1.2,.22,mat(0x8bb7b5,.35),18,2.3,3.7);
 // silo
 cylinder(2.1,2.1,8,mat(0xb8b8a4),-24,4,-10,16);const siloTop=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.8,16),roof);siloTop.position.set(-24,8.9,-10);scene.add(siloTop);
+// Corrales: comederos largos, bebederos y sombra para el ganado.
+function trough(x,z,len=8){
+ const base=box(len,.48,1.05,mat(0x806447),x,.48,z);
+ const inside=box(len-.28,.08,.78,mat(0x554b38),x,.76,z);
+ for(const dx of [-len/2+.25,len/2-.25]){box(.16,.7,1.15,wood,x+dx,.62,z)}
+ for(let i=0;i<Math.floor(len*1.4);i++){const grain=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),mat(0xc2a05c));grain.position.set(x-len*.42+Math.random()*len*.84,.84,z-.25+Math.random()*.5);scene.add(grain)}
+}
+function waterTrough(x,z){
+ const tub=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.18,.62,24),mat(0x777d79,.55));tub.position.set(x,.38,z);tub.castShadow=true;scene.add(tub);
+ const water=new THREE.Mesh(new THREE.CircleGeometry(1.12,24),waterMat);water.rotation.x=-Math.PI/2;water.position.set(x,.71,z);scene.add(water);
+ const pipe=cylinder(.07,.07,1.5,mat(0x777d79,.5),x+1.45,.75,z,10);
+}
+trough(-20,-15,10);trough(20,-16,10);waterTrough(-9,9);waterTrough(30,9);
+// Techumbre sencilla de sombra en cada potrero.
+for(const cx of [-20,20]){
+ for(const dx of [-5,5])for(const dz of [-2,2])cylinder(.13,.16,3.8,wood,cx+dx,1.9,dz,8);
+ const canopy=box(11,.28,5,roof,cx,3.9,0);canopy.castShadow=true;
+ for(let k=0;k<7;k++)box(.08,.12,5,wood,cx-5+k*1.65,3.72,0);
+}
 // fenced paddocks
 function fence(x1,z1,x2,z2,steps){for(let i=0;i<=steps;i++){const t=i/steps,x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;box(.22,1.4,.22,wood,x,.7,z)}for(let y of [.55,1.15]){const len=Math.hypot(x2-x1,z2-z1);const rail=box(len,.13,.13,cream,(x1+x2)/2,y,(z1+z2)/2);rail.rotation.y=-Math.atan2(z2-z1,x2-x1)}}
 fence(-34,-17,-5,-17,14);fence(-34,13,-5,13,14);fence(-34,-17,-34,13,12);fence(-5,-17,-5,13,12);
@@ -111,7 +130,10 @@ function cattleAnimal(x,z,breedName='Brahman',kind='cow',scale=1){
  const head=new THREE.Group();head.position.set(.91,1.63*s,0);g.add(head);
  const skull=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),coat);skull.scale.set(1.12,.92,.78);head.add(skull);
  const bridge=new THREE.Mesh(new THREE.CylinderGeometry(.17,.24,.52,16),coat);bridge.position.set(.25,-.12,0);bridge.rotation.z=-Math.PI/2+.12;head.add(bridge);
- const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.205,16,12),mat(0x8f6c61));muzzle.scale.set(1.12,.72,.92);muzzle.position.set(.51,-.24,0);head.add(muzzle);
+ const muzzleMat=mat(0x80645a,.72);
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.205,20,14),muzzleMat);muzzle.scale.set(1.18,.72,.96);muzzle.position.set(.51,-.24,0);head.add(muzzle);
+ for(const side of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),mat(0x302522));nostril.position.set(.66,-.19,side*.12);head.add(nostril)}
+ const lowerJaw=new THREE.Mesh(new THREE.SphereGeometry(.22,14,10),coat);lowerJaw.scale.set(1,.35,.75);lowerJaw.position.set(.34,-.39,0);head.add(lowerJaw);
  for(const side of [-1,1]){
   const ear=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),coat);ear.scale.set(.75,.42,1.45*b.ears);ear.position.set(-.08,.18,side*.43*b.ears);ear.rotation.x=side*.12;head.add(ear);
   const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);eye.position.set(.16,.09,side*.375);head.add(eye);
@@ -119,12 +141,15 @@ function cattleAnimal(x,z,breedName='Brahman',kind='cow',scale=1){
   if(!b.polled&&!young){const horn=new THREE.Mesh(new THREE.ConeGeometry(.09*(bull?1.35:1),.5*b.horns*(bull?1.25:1),9),hornMat);horn.position.set(-.16,.43,side*.25);horn.rotation.z=-.5;horn.rotation.x=side*.3;head.add(horn)}
  }
  const legs=[];
- for(const dx of [-.72,.72])for(const dz of [-.39,.39]){
+ for(const dx of [-.78,.78])for(const dz of [-.39,.39]){
   const leg=new THREE.Group();leg.position.set(dx,.91*s,dz);g.add(leg);
-  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.15,.105,.43*s,12),coat);upper.position.y=-.22*s;leg.add(upper);
-  const knee=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),coat);knee.position.y=-.44*s;leg.add(knee);
-  const shin=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.39*s,12),coat);shin.position.y=-.63*s;leg.add(shin);
-  const hoof=new THREE.Mesh(new THREE.BoxGeometry(.22*s,.14*s,.19*s),hoofMat);hoof.position.set(.025,-.84*s,0);leg.add(hoof);legs.push(leg);
+  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.17,.115,.46*s,16),coat);upper.position.y=-.23*s;leg.add(upper);
+  const knee=new THREE.Mesh(new THREE.SphereGeometry(.12,14,12),coat);knee.position.y=-.46*s;leg.add(knee);
+  const shin=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,.39*s,14),coat);shin.position.y=-.66*s;leg.add(shin);
+  const pastern=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.16*s,12),coat);pastern.position.y=-.91*s;leg.add(pastern);
+  const hoofGroup=new THREE.Group();hoofGroup.position.set(.035,-1.01*s,0);leg.add(hoofGroup);
+  for(const split of [-1,1]){const hoof=new THREE.Mesh(new THREE.BoxGeometry(.14*s,.16*s,.17*s),hoofMat);hoof.position.set(.045*s,-.02*s,split*.055*s);hoofGroup.add(hoof)}
+  legs.push(leg);
  }
  if(kind==='cow'&&!young){
   const udder=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),udderMat);udder.scale.set(1.3,.82,1.05);udder.position.set(-.48,.91,0);g.add(udder);
@@ -144,8 +169,8 @@ function cattleAnimal(x,z,breedName='Brahman',kind='cow',scale=1){
  herd.push({group:g,head,tail,legs,phase:Math.random()*Math.PI*2,breed:breedName,kind});
  return g;
 }
-// Muestra representativa: cada raza aparece con un ejemplar; se alternan toros, vacas y becerros.
-breedCatalog.forEach((b,i)=>{const col=i%7,row=Math.floor(i/7);const x=-29+col*9.2,z=-11+row*9.4;const kind=i%3===0?'bull':i%3===1?'cow':'calf';cattleAnimal(x,z,b.name,kind,kind==='bull' ? .9 : 1)});
+// Muestra representativa distribuida dentro de los dos potreros, sin animales fuera de las cercas.
+breedCatalog.forEach((b,i)=>{const pen=i<14?0:1,j=i%14,col=j%7,row=Math.floor(j/7);const x=(pen===0?-31:8)+col*3.7,z=row===0?-10:6;const kind=i%4===0?'bull':i%4===1?'cow':i%4===2?'calf':'heiferCalf';cattleAnimal(x,z,b.name,kind,kind==='bull' ? .82 : .78)});
 // tropical trees, trunks and layered crowns
 function tree(x,z,s=1){cylinder(.28*s,.42*s,3.5*s,wood,x,1.75*s,z,10);for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),j===1?leaf2:j===2?leaf3:leaf);crown.scale.set((1.65-j*.18)*s,(1.55-j*.12)*s,(1.5-j*.12)*s);crown.position.set(x+(j-1)*.55*s,(4.1+j*.62)*s,z+(j%2?-.28:.28)*s);crown.castShadow=true;scene.add(crown)}}
 for(let i=0;i<95;i++){let x=(Math.random()-.5)*110,z=(Math.random()-.5)*100;if(Math.abs(x)<39&&Math.abs(z)<23)continue;tree(x,z,.65+Math.random()*.85)}
@@ -178,7 +203,15 @@ const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();
 if(autoRotate&&!down){theta+=.00035}
 sun.position.x=-28+Math.sin(t*.04)*7;
-herd.forEach((a,i)=>{a.head.rotation.z=Math.sin(t*1.25+a.phase)*.055;a.tail.rotation.x=Math.sin(t*2+a.phase)*.35;a.tail.rotation.z=-.65+Math.sin(t*1.7+a.phase)*.12;a.group.position.y=Math.sin(t*.9+a.phase)*.025;a.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*1.8+a.phase+j*Math.PI/2)*.045})});
+herd.forEach((a,i)=>{
+ const grazing=(i%5===0),cycle=t*.72+a.phase;
+ a.head.rotation.z=grazing?-.18+Math.sin(cycle)*.11:Math.sin(t*.9+a.phase)*.035;
+ a.head.rotation.x=Math.sin(t*.65+a.phase)*.035;
+ a.tail.rotation.x=Math.sin(t*1.7+a.phase)*.42;
+ a.tail.rotation.z=-.65+Math.sin(t*1.25+a.phase)*.13;
+ a.group.position.y=Math.sin(t*.8+a.phase)*.012;
+ a.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*1.15+a.phase+j*Math.PI/2)*.018});
+});
 pond.material.opacity=.82+Math.sin(t*1.1)*.045;ripples.forEach((r,i)=>{const pulse=(t*.12+i*.23)%1;r.scale.set(1.45*(.65+pulse*.75),.78*(.65+pulse*.75),1);r.material.opacity=.24*(1-pulse)});
 renderer.render(scene,camera)}animate();
 document.querySelector('#loading').classList.add('hide');
