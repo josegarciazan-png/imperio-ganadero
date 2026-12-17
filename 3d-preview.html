@@ -58,21 +58,84 @@ cylinder(2.1,2.1,8,mat(0xb8b8a4),-24,4,-10,16);const siloTop=new THREE.Mesh(new 
 function fence(x1,z1,x2,z2,steps){for(let i=0;i<=steps;i++){const t=i/steps,x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;box(.22,1.4,.22,wood,x,.7,z)}for(let y of [.55,1.15]){const len=Math.hypot(x2-x1,z2-z1);const rail=box(len,.13,.13,cream,(x1+x2)/2,y,(z1+z2)/2);rail.rotation.y=-Math.atan2(z2-z1,x2-x1)}}
 fence(-34,-17,-5,-17,14);fence(-34,13,-5,13,14);fence(-34,-17,-34,13,12);fence(-5,-17,-5,13,12);
 fence(5,-18,34,-18,14);fence(5,13,34,13,14);fence(5,-18,5,13,12);fence(34,-18,34,13,12);
-// stylized but dimensional cattle
-const herd=[];function cow(x,z,scale=1,coat=0xf0eee2,spots=true){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(coat));body.scale.set(1.15,.72,.62);body.position.y=1.35;body.castShadow=true;g.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.48,14,12),mat(coat));head.position.set(.95,1.55,.02);head.castShadow=true;g.add(head);
-const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),mat(0x9b7668));muzzle.scale.set(1,.7,.8);muzzle.position.set(1.3,1.35,.03);g.add(muzzle);
-for(const dx of [-.7,.65])for(const dz of [-.36,.36]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.8,8),mat(coat));leg.position.set(dx,.55,dz);leg.castShadow=true;g.add(leg);const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.16,.17,.18,8),mat(0x302a24));hoof.position.set(dx,.13,dz);hoof.castShadow=true;g.add(hoof)}
-const ear1=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),mat(coat));ear1.scale.set(1,.45,1.6);ear1.position.set(.78,1.9,.42);g.add(ear1);const ear2=ear1.clone();ear2.position.z=-.42;g.add(ear2);
-// Cuernos curvos estilizados y ojos visibles a ambos lados de la cabeza
-for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.105,.62,9),mat(0xd8c9a5));horn.position.set(.68,2.12,side*.27);horn.rotation.z=-.48;horn.rotation.x=side*.28;horn.castShadow=true;g.add(horn);const eye=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),black);eye.position.set(1.08,1.68,side*.405);g.add(eye);const shine=new THREE.Mesh(new THREE.SphereGeometry(.022,7,6),white);shine.position.set(1.105,1.705,side*.463);g.add(shine)}
-// Cola articulada para la animación del ganado
-const tail=new THREE.Group();tail.position.set(-1.02,1.58,0);g.add(tail);
-const tailBone=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,.82,7),mat(coat));tailBone.position.set(-.27,-.34,0);tailBone.rotation.z=-.55;tailBone.castShadow=true;tail.add(tailBone);
-const tailTip=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),black);tailTip.position.set(-.5,-.69,0);tail.add(tailTip);
-if(spots){const spot=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),black);spot.scale.set(.3,.65,.9);spot.position.set(-.25,1.65,.48);g.add(spot)}
-g.position.set(x,0,z);g.scale.setScalar(scale);g.rotation.y=(Math.random()-.5)*.8;scene.add(g);herd.push({group:g,head,tail,phase:Math.random()*Math.PI*2,baseY:head.position.y});return g}
-cow(-24,-7,1.25,0xe8e3d5,true);cow(-18,-10,.95,0xf0eee2,true);cow(-11,7,1.05,0x5b4030,false);cow(12,-8,1.15,0xf0eee2,true);cow(23,7,.9,0x8b5b38,false);cow(29,-7,1.1,0xf0eee2,true);
+// Catálogo bovino mexicano: razas puras, sintéticas y tipos criollos.
+const herd=[];
+const breedCatalog=[
+{name:'Brahman',coat:0xc9c7b9,pattern:'solid',hump:1,dewlap:1,ears:1.35,horns:1.1},
+{name:'Nelore',coat:0xe3e0d3,pattern:'solid',hump:.9,dewlap:.75,ears:1.1,horns:1},
+{name:'Gyr',coat:0xb86f49,pattern:'speckle',hump:1,dewlap:1.1,ears:1.5,horns:1.25},
+{name:'Guzerat',coat:0xaaa99d,pattern:'solid',hump:1.1,dewlap:1,ears:1.2,horns:1.35},
+{name:'Indubrasil',coat:0xbab7a8,pattern:'solid',hump:1.05,dewlap:1.1,ears:1.6,horns:1},
+{name:'Sardo Negro',coat:0x292a27,pattern:'whiteface',hump:.8,dewlap:.8,ears:1,horns:.8},
+{name:'Angus',coat:0x242321,pattern:'solid',polled:true},
+{name:'Hereford',coat:0x9a4930,pattern:'whiteface',polled:false},
+{name:'Charolais',coat:0xe5ddc9,pattern:'solid',polled:true},
+{name:'Limousin',coat:0x9a5435,pattern:'solid'},
+{name:'Simmental',coat:0xb66b43,pattern:'whiteface'},
+{name:'Chianina',coat:0xbab9ad,pattern:'solid',polled:true},
+{name:'Romagnola',coat:0xe1d7bd,pattern:'solid'},
+{name:'Belgian Blue',coat:0xd6d8d3,pattern:'blueRoan',polled:true},
+{name:'Beefmaster',coat:0x98513a,pattern:'solid',hump:.55,dewlap:.55},
+{name:'Brangus',coat:0x242321,pattern:'solid',polled:true,hump:.35},
+{name:'Braford',coat:0xa95636,pattern:'whiteface',hump:.45},
+{name:'Santa Gertrudis',coat:0x9c4430,pattern:'solid',hump:.65},
+{name:'Tropicarne',coat:0xb96c45,pattern:'solid',hump:.7,dewlap:.7},
+{name:'Holstein',coat:0xf0eee5,pattern:'holstein',polled:true},
+{name:'Jersey',coat:0xb77a48,pattern:'solid',polled:true},
+{name:'Pardo Suizo',coat:0x77604a,pattern:'solid',polled:true},
+{name:'Ayrshire',coat:0x9c4a32,pattern:'whitepatch',polled:true},
+{name:'Guernsey',coat:0xd29a52,pattern:'whitepatch',polled:true},
+{name:'Shorthorn lechera',coat:0xb76b53,pattern:'roan',polled:true},
+{name:'Montbéliarde',coat:0xb75e3e,pattern:'whiteface',polled:true},
+{name:'Criollo',coat:0x9a795b,pattern:'solid',hump:.2},
+{name:'Beefalo',coat:0x76513b,pattern:'solid',hump:.4}
+];
+const coatMat=c=>mat(c), hoofMat=mat(0x302a24), hornMat=mat(0xd8c9a5), udderMat=mat(0xc78e86);
+function cattleAnimal(x,z,breedName='Brahman',kind='cow',scale=1){
+ const b=breedCatalog.find(v=>v.name===breedName)||breedCatalog[0],g=new THREE.Group();
+ const calf=kind==='calf'||kind==='heiferCalf',bull=kind==='bull',young=calf||kind==='heiferCalf';
+ const s=young?.66:bull?1.18:1;
+ const coat=coatMat(b.coat),dark=mat(0x292923);
+ const torso=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),coat);
+ torso.scale.set(bull?1.28:1.18, bull?.82:.7,.65);torso.position.set(0,1.35*s,0);torso.castShadow=true;g.add(torso);
+ const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.68,14,12),coat);shoulder.scale.set(.82,1.08,.9);shoulder.position.set(.48,1.42*s,0);g.add(shoulder);
+ if(b.hump){const hump=new THREE.Mesh(new THREE.SphereGeometry(.55,14,12),coat);hump.scale.set(.78,b.hump*(bull?.95:.72),.78);hump.position.set(.42,1.92*s,0);g.add(hump)}
+ if(b.dewlap){const dew=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),coat);dew.scale.set(.6,1.5*b.dewlap,.7);dew.position.set(.72,1.02*s,0);g.add(dew)}
+ const head=new THREE.Group();head.position.set(.91,1.63*s,0);g.add(head);
+ const skull=new THREE.Mesh(new THREE.SphereGeometry(.43,16,12),coat);skull.scale.set(1,1.08,.88);head.add(skull);
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.23,12,9),mat(0x9b7668));muzzle.scale.set(1,.72,.9);muzzle.position.set(.34,-.19,0);head.add(muzzle);
+ for(const side of [-1,1]){
+  const ear=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),coat);ear.scale.set(.75,.42,1.45*b.ears);ear.position.set(-.08,.18,side*.43*b.ears);ear.rotation.x=side*.12;head.add(ear);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);eye.position.set(.16,.09,side*.375);head.add(eye);
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.02,7,6),white);glint.position.set(.19,.115,side*.414);head.add(glint);
+  if(!b.polled&&!young){const horn=new THREE.Mesh(new THREE.ConeGeometry(.09*(bull?1.35:1),.5*b.horns*(bull?1.25:1),9),hornMat);horn.position.set(-.16,.43,side*.25);horn.rotation.z=-.5;horn.rotation.x=side*.3;head.add(horn)}
+ }
+ const legs=[];
+ for(const dx of [-.72,.72])for(const dz of [-.39,.39]){
+  const leg=new THREE.Group();leg.position.set(dx,.9*s,dz);g.add(leg);
+  const shin=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.78*s,9),coat);shin.position.y=-.38*s;leg.add(shin);
+  const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.145,.16,.17*s,9),hoofMat);hoof.position.y=-.78*s;leg.add(hoof);legs.push(leg);
+ }
+ if(kind==='cow'&&!young){
+  const udder=new THREE.Mesh(new THREE.SphereGeometry(.28,14,10),udderMat);udder.scale.set(1.15,.78,1.05);udder.position.set(-.42,.88,0);g.add(udder);
+  for(const dx of [-.55,-.28])for(const dz of [-.16,.16]){const teat=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.18,8),udderMat);teat.position.set(dx,.68,dz);g.add(teat)}
+ }
+ // Manchas de pelaje distintivas según raza.
+ const patch=(px,py,pz,sx,sy,sz,color=dark)=>{const p=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),color);p.scale.set(sx,sy,sz);p.position.set(px,py,pz);g.add(p)};
+ if(b.pattern==='holstein'){patch(-.38,1.62,.49,.42,.42,.12);patch(.38,1.22,-.48,.38,.3,.12);patch(-.65,1.18,-.48,.25,.28,.1)}
+ if(b.pattern==='whiteface'){patch(1.19,1.72,.015,.12,.29,.31,white)}
+ if(b.pattern==='whitepatch'){patch(-.38,1.45,.48,.42,.32,.12,white);patch(.4,1.35,-.48,.32,.25,.1,white)}
+ if(b.pattern==='blueRoan'||b.pattern==='roan'){for(let i=0;i<9;i++)patch(-.65+Math.random()*1.3,1.12+Math.random()*.5,(i%2?-.5:.5),.12,.1,.08,white)}
+ if(b.pattern==='speckle'){for(let i=0;i<12;i++)patch(-.65+Math.random()*1.25,1.1+Math.random()*.55,(i%2?-.48:.48),.07,.07,.05,white)}
+ const tail=new THREE.Group();tail.position.set(-1.08,1.52*s,0);g.add(tail);
+ const tailBone=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.75*s,7),coat);tailBone.position.set(-.25,-.3*s,0);tailBone.rotation.z=-.55;tail.add(tailBone);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.12*s,8,6),dark);tip.position.set(-.46,-.62*s,0);tail.add(tip);
+ g.scale.setScalar(scale*s);g.position.set(x,0,z);g.rotation.y=(Math.random()-.5)*.5;scene.add(g);
+ herd.push({group:g,head,tail,legs,phase:Math.random()*Math.PI*2,breed:breedName,kind});
+ return g;
+}
+// Muestra representativa: cada raza aparece con un ejemplar; se alternan toros, vacas y becerros.
+breedCatalog.forEach((b,i)=>{const col=i%7,row=Math.floor(i/7);const x=-29+col*9.2,z=-11+row*9.4;const kind=i%3===0?'bull':i%3===1?'cow':'calf';cattleAnimal(x,z,b.name,kind,kind==='bull'?.9:1)});
 // tropical trees, trunks and layered crowns
 function tree(x,z,s=1){cylinder(.28*s,.42*s,3.5*s,wood,x,1.75*s,z,7);cone(2.1*s,3.2*s,leaf,x,4.0*s,z,7);cone(1.75*s,2.8*s,leaf2,x,5.2*s,z,7);cone(1.35*s,2.3*s,leaf3,x,6.2*s,z,7)}
 for(let i=0;i<95;i++){let x=(Math.random()-.5)*110,z=(Math.random()-.5)*100;if(Math.abs(x)<39&&Math.abs(z)<23)continue;tree(x,z,.65+Math.random()*.85)}
@@ -96,14 +159,14 @@ document.querySelector('#near').onclick=()=>{radius=Math.max(15,radius-5);update
 document.querySelector('#far').onclick=()=>{radius=Math.min(90,radius+5);updateCamera()};
 document.querySelector('#rotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.textContent='Rotación: '+(autoRotate?'activada':'pausada')};document.querySelector('#ground').onclick=()=>{phi=.78;radius=27;target.set(0,1.3,0);autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';document.querySelector('#hudTitle').textContent='Recorrido a nivel del rancho';document.querySelector('#hudText').textContent='Vista baja para observar el ganado y las instalaciones desde una perspectiva más cercana.';updateCamera()};
 document.querySelector('#barnView').onclick=()=>focusPoint('Establo principal','Vista cercana del establo y su área de trabajo. Próximamente tendrá interacción con instalaciones reales de la partida.',-14,2,1,19);
-document.querySelector('#herdView').onclick=()=>focusPoint('Área de ganado','Observa los animales del escenario de demostración. Sus modelos y movimientos se seguirán mejorando.',-17,1,0,25);
+document.querySelector('#herdView').onclick=()=>focusPoint('Área de ganado','Catálogo de razas bovinas presentes en México: toros, vacas y becerros de distintos tipos. La maqueta sigue separada de tu partida guardada.',-17,1,0,25);
 document.querySelector('#pondView').onclick=()=>focusPoint('Laguna del rancho','Vista de la laguna y su orilla natural. Este escenario es demostrativo y todavía no modifica recursos ni datos guardados.',39,1,-4,20);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();
 if(autoRotate&&!down){theta+=.00035}
 sun.position.x=-28+Math.sin(t*.04)*7;
-herd.forEach((a,i)=>{a.head.rotation.z=Math.sin(t*1.25+a.phase)*.055;a.tail.rotation.x=Math.sin(t*2+a.phase)*.35;a.tail.rotation.z=-.65+Math.sin(t*1.7+a.phase)*.12;a.group.position.y=Math.sin(t*.9+a.phase)*.025});
+herd.forEach((a,i)=>{a.head.rotation.z=Math.sin(t*1.25+a.phase)*.055;a.tail.rotation.x=Math.sin(t*2+a.phase)*.35;a.tail.rotation.z=-.65+Math.sin(t*1.7+a.phase)*.12;a.group.position.y=Math.sin(t*.9+a.phase)*.025;a.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*1.8+a.phase+j*Math.PI/2)*.045})});
 pond.material.opacity=.82+Math.sin(t*1.1)*.045;
 renderer.render(scene,camera)}animate();
 document.querySelector('#loading').classList.add('hide');
