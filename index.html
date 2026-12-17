@@ -203,7 +203,18 @@ function draw(){
  poly([[0,205],[100,145],[205,185],[320,122],[445,180],[570,132],[710,178],[850,125],[1000,175],[1000,560],[0,560]],'#789b65');
  poly([[0,245],[145,185],[270,220],[410,170],[555,218],[710,168],[850,220],[1000,180],[1000,560],[0,560]],'#668b50');
  g=x.createLinearGradient(0,230,0,560);g.addColorStop(0,'#91ad5e');g.addColorStop(1,'#607d40');x.fillStyle=g;x.fillRect(0,230,W,330);
- for(let i=0;i<25;i++){let px=(i*47+12)%1000,py=155+(i%4)*20,r=17+(i%3)*5;x.fillStyle='#4b713e';x.fillRect(px-3,py+5,7,28);ell(px,py,r,r*.75,'#426d3d');ell(px-7,py-7,r*.65,r*.55,'#648d4b');}
+ // Atmósfera cinematográfica: bruma, nubes suaves y relieve en capas.
+ g=x.createLinearGradient(0,175,0,330);g.addColorStop(0,'#ffffff00');g.addColorStop(1,'#e7e4c0aa');x.fillStyle=g;x.fillRect(0,150,W,190);
+ for(let i=0;i<5;i++){let cx=90+i*215,cy=68+(i%3)*25;x.fillStyle='#ffffff25';ell(cx,cy,52,13,'#ffffff25');ell(cx+25,cy-5,34,11,'#ffffff20');}
+ // Siluetas de árboles con troncos, copas por niveles y luces.
+ for(let i=0;i<25;i++){let px=(i*47+12)%1000,py=155+(i%4)*20,r=17+(i%3)*5;
+  x.fillStyle='#304b32';x.fillRect(px-4,py+5,8,34);
+  ell(px,py,r,r*.82,'#355b37');ell(px-8,py-8,r*.68,r*.58,'#557d43');
+  ell(px+8,py-3,r*.55,r*.48,'#456e3d');ell(px-7,py-12,r*.34,r*.3,'#789653');
+ }
+ // Pasto en primer plano: pequeñas briznas para dar escala y profundidad.
+ for(let i=0;i<190;i++){let px=(i*83+19)%1000,py=300+(i*37)%260;x.strokeStyle=i%3?'#496d36aa':'#c1bd70aa';x.lineWidth=1.4;x.beginPath();x.moveTo(px,py+5);x.lineTo(px-2+(i%5),py-3-(i%7));x.stroke();}
+
  // Camino central en perspectiva.
  poly([[585,560],[735,560],[575,230],[545,230]],'#b99b6b');poly([[615,560],[685,560],[570,230],[558,230]],'#d0b487');
  ln([[615,560],[558,230]],'#e2c99a',2);ln([[685,560],[570,230]],'#a9895d',2);
@@ -245,6 +256,10 @@ function draw(){
  const corrals=(s.individualCorrals||[]).filter(q=>q.pasture===s.selectedPasture);
  corrals.forEach((q,i)=>{let px=370+(i%3)*145,py=500+Math.floor(i/3)*35;poly([[px,py],[px+105,py-5],[px+112,py+24],[px+7,py+30]],'#b58a54','#62462c',3);txt(q.name,px+55,py+12,10,'#fff0d4','center');txt(q.animalIds.length+'/'+q.capacity+' animales',px+55,py+24,8,'#fff0d4','center');sceneTargets.push({x:px+56,y:py+12,r:55,type:'corral',index:s.individualCorrals.indexOf(q)});});
  (s.vehicles||[]).forEach((v,i)=>{let px=700+(i%3)*65,py=305+Math.floor(i/3)*34;ell(px,py+3,22,6,'#273b2a66');x.font='27px "Segoe UI Emoji",serif';x.textAlign='center';x.fillText(/tractor/i.test(v.name)?'🚜':(/camion|torton|remolque/i.test(v.name)?'🚚':'🛻'),px,py);txt((v.name||'Vehículo').slice(0,10),px,py+12,8,'#24351f','center');sceneTargets.push({x:px,y:py-7,r:22,type:'vehicle',index:i});});
+ // Viñeta y luz ambiental para un acabado de simulador cinematográfico.
+ g=x.createRadialGradient(500,275,180,500,275,650);g.addColorStop(0,'#ffffff00');g.addColorStop(1,'#17291f55');x.fillStyle=g;x.fillRect(0,0,W,H);
+ // Brillo cálido en el horizonte y sombras suaves en el borde del terreno.
+ g=x.createLinearGradient(0,260,0,560);g.addColorStop(0,'#f6e5a000');g.addColorStop(1,'#23351d22');x.fillStyle=g;x.fillRect(0,260,W,300);
  // Rótulos discretos integrados al escenario.
  x.fillStyle='#17271cbb';x.fillRect(18,18,250,42);x.strokeStyle='#d2b477';x.lineWidth=2;x.strokeRect(18,18,250,42);txt('RANCHO EL ENCINO',31,45,20,'#fff0cf');
  x.fillStyle='#17271cbb';x.fillRect(18,510,245,32);txt('POTRERO '+((s.selectedPasture||0)+1)+' / '+s.pasture+' · '+s.animals.length+' animales',29,531,12,'#fff0cf');
