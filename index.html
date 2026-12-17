@@ -134,75 +134,73 @@ function toggleSound(){s.soundEnabled=!s.soundEnabled;save()}
 function openSettings(){alert('Ajustes de prueba: el progreso se guarda en este navegador. El sonido se puede activar o desactivar desde aquí.')}
 function draw(){
  const c=$('scene'),x=c.getContext('2d'),W=c.width,H=c.height;
- const grad=x.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#b8d88a');grad.addColorStop(.55,'#8fbd69');grad.addColorStop(1,'#638e4c');x.fillStyle=grad;x.fillRect(0,0,W,H);
- // Colinas y cielo abierto
- x.fillStyle='#9fc878';x.beginPath();x.moveTo(0,170);x.quadraticCurveTo(180,65,360,155);x.quadraticCurveTo(570,65,760,150);x.quadraticCurveTo(900,90,1000,145);x.lineTo(1000,560);x.lineTo(0,560);x.fill();
- x.fillStyle='#7fac5d';x.beginPath();x.moveTo(0,340);x.quadraticCurveTo(250,240,480,340);x.quadraticCurveTo(720,230,1000,320);x.lineTo(1000,560);x.lineTo(0,560);x.fill();
- // Camino de tierra
- x.fillStyle='#c7a875';x.beginPath();x.moveTo(690,560);x.quadraticCurveTo(620,430,710,340);x.quadraticCurveTo(790,260,760,205);x.lineTo(830,205);x.quadraticCurveTo(870,300,780,390);x.quadraticCurveTo(720,465,810,560);x.fill();
- // Arboleda de fondo
- for(let i=0;i<18;i++){const px=(i*67+23)%1000,py=110+(i%4)*24;x.fillStyle='#456d3c';x.beginPath();x.arc(px,py,22+(i%3)*4,0,Math.PI*2);x.fill();x.fillStyle='#69964b';x.beginPath();x.arc(px-7,py-8,16,0,Math.PI*2);x.fill();}
- // Sombra y corral principal
- x.fillStyle='#46623a55';x.beginPath();x.ellipse(435,390,345,125,0,0,Math.PI*2);x.fill();
- x.fillStyle='#b9915c';x.fillRect(95,215,630,290);
- x.fillStyle='#d0b17b';x.fillRect(105,225,610,270);
- // Suelo interior y divisiones
- x.fillStyle='#b9a071';x.fillRect(120,240,580,235);
- x.strokeStyle='#805b37';x.lineWidth=8;x.strokeRect(105,225,610,270);
- x.lineWidth=5;for(let yy=275;yy<485;yy+=62){x.beginPath();x.moveTo(105,yy);x.lineTo(715,yy);x.stroke();}
- for(let xx=255;xx<700;xx+=150){x.beginPath();x.moveTo(xx,225);x.lineTo(xx,495);x.stroke();}
- // Postes del cerco
- x.fillStyle='#5b3e27';for(let xx=105;xx<=715;xx+=50){x.fillRect(xx-4,218,8,285);}
- // Granero
- x.fillStyle='#a84d35';x.fillRect(770,265,175,155);x.fillStyle='#713d2d';x.beginPath();x.moveTo(748,275);x.lineTo(855,185);x.lineTo(970,275);x.closePath();x.fill();
- x.fillStyle='#e0bd7b';x.fillRect(820,315,72,105);x.fillStyle='#5b3927';x.fillRect(829,325,54,95);x.fillStyle='#d7b16e';x.fillRect(850,350,12,70);
- x.fillStyle='#f1dfb6';x.font='bold 18px system-ui';x.fillText('EL ENCINO',800,300);
- // Casa pequeña
- x.fillStyle='#e6d5ad';x.fillRect(790,85,130,95);x.fillStyle='#8d4d36';x.beginPath();x.moveTo(770,95);x.lineTo(855,35);x.lineTo(940,95);x.closePath();x.fill();x.fillStyle='#6d4930';x.fillRect(842,125,34,55);x.fillStyle='#9ec2c9';x.fillRect(805,112,25,25);x.fillRect(885,112,25,25);
- // Bebedero
- x.fillStyle='#6c5034';x.fillRect(535,445,105,24);x.fillStyle='#7eb8c4';x.fillRect(541,448,93,12);
- // Árboles laterales y arbustos
- for(const [tx,ty] of [[55,245],[65,390],[950,460],[955,205],[740,120]]){x.fillStyle='#65452c';x.fillRect(tx-6,ty,12,42);x.fillStyle='#376b38';x.beginPath();x.arc(tx,ty,29,0,Math.PI*2);x.fill();x.fillStyle='#5b9148';x.beginPath();x.arc(tx-10,ty-10,19,0,Math.PI*2);x.fill();}
- for(let i=0;i<28;i++){const bx=30+(i*113)%930,by=500+(i%3)*13;x.fillStyle=i%2?'#477c3d':'#6c9d4d';x.beginPath();x.arc(bx,by,5+(i%4),0,Math.PI*2);x.fill();}
- // Mapa interactivo: todos los animales, parcelas y vehículos.
+ const poly=(p,f,s,l=2)=>{x.beginPath();p.forEach((v,i)=>i?x.lineTo(v[0],v[1]):x.moveTo(v[0],v[1]));x.closePath();x.fillStyle=f;x.fill();if(s){x.strokeStyle=s;x.lineWidth=l;x.stroke();}};
+ const ell=(a,b,r,t,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,r,t,0,0,Math.PI*2);x.fill();};
+ const txt=(v,a,b,z=12,col='#fff0d0',align='left')=>{x.font='700 '+z+'px system-ui';x.textAlign=align;x.fillStyle=col;x.fillText(v,a,b);};
+ const ln=(p,col,w=2)=>{x.beginPath();p.forEach((v,i)=>i?x.lineTo(v[0],v[1]):x.moveTo(v[0],v[1]));x.strokeStyle=col;x.lineWidth=w;x.stroke();};
+ // Cielo y horizonte con capas de profundidad.
+ let g=x.createLinearGradient(0,0,0,330);g.addColorStop(0,'#9bc8d0');g.addColorStop(.65,'#dce5bd');g.addColorStop(1,'#efd9a5');x.fillStyle=g;x.fillRect(0,0,W,H);
+ ell(850,78,42,42,'#f6e5ae');
+ poly([[0,205],[100,145],[205,185],[320,122],[445,180],[570,132],[710,178],[850,125],[1000,175],[1000,560],[0,560]],'#789b65');
+ poly([[0,245],[145,185],[270,220],[410,170],[555,218],[710,168],[850,220],[1000,180],[1000,560],[0,560]],'#668b50');
+ g=x.createLinearGradient(0,230,0,560);g.addColorStop(0,'#91ad5e');g.addColorStop(1,'#607d40');x.fillStyle=g;x.fillRect(0,230,W,330);
+ for(let i=0;i<25;i++){let px=(i*47+12)%1000,py=155+(i%4)*20,r=17+(i%3)*5;x.fillStyle='#4b713e';x.fillRect(px-3,py+5,7,28);ell(px,py,r,r*.75,'#426d3d');ell(px-7,py-7,r*.65,r*.55,'#648d4b');}
+ // Camino central en perspectiva.
+ poly([[585,560],[735,560],[575,230],[545,230]],'#b99b6b');poly([[615,560],[685,560],[570,230],[558,230]],'#d0b487');
+ ln([[615,560],[558,230]],'#e2c99a',2);ln([[685,560],[570,230]],'#a9895d',2);
+ // Casa, granero y silo con fachadas y techos.
+ ell(205,260,135,20,'#263e2d55');
+ poly([[92,190],[170,128],[258,190],[258,274],[92,274]],'#d8d0b7','#78694f');
+ poly([[82,190],[170,115],[270,190],[252,199],[170,139],[99,199]],'#713f31','#4b3026',3);
+ x.fillStyle='#eee1c3';x.fillRect(112,197,126,75);x.strokeStyle='#827255';x.strokeRect(112,197,126,75);
+ x.fillStyle='#79543a';x.fillRect(164,224,28,48);x.fillStyle='#9cc6c6';x.fillRect(125,211,24,23);x.fillRect(205,211,24,23);
+ poly([[5,220],[88,166],[177,220],[177,318],[5,318]],'#8c392d','#512a22',3);
+ poly([[0,220],[88,155],[184,220],[169,228],[88,177],[14,230]],'#4e3028','#3b2822',3);
+ x.fillStyle='#e1c59a';x.fillRect(58,247,67,71);x.fillStyle='#543a2b';x.fillRect(65,254,53,64);ln([[91,254],[91,318]],'#b28a5b',3);
+ ell(300,286,30,8,'#34462e55');x.fillStyle='#c8c7b2';x.fillRect(275,205,48,82);poly([[275,205],[299,187],[323,205]],'#8d8e7c');
+ // Praderas y cercas de potreros.
  sceneTargets=[];
- const paddockCount=Math.max(1,Number(s.pasture)||1),cols=Math.min(4,paddockCount),cellW=145,startX=95,startY=235;
- // Vista general: todos los potreros y todo el ganado permanecen visibles.
- for(let p=0;p<paddockCount;p++){const col=p%cols,row=Math.floor(p/cols),px=startX+col*cellW,py=startY+row*112;
- x.fillStyle=p===s.selectedPasture?'#d7c18b':'#b7a878';x.fillRect(px,py,128,92);x.strokeStyle=p===s.selectedPasture?'#f8e6a8':'#795c38';x.lineWidth=p===s.selectedPasture?5:3;x.strokeRect(px,py,128,92);
- x.fillStyle='#3f321f';x.font='bold 12px system-ui';x.textAlign='left';x.fillText('POTRERO '+(p+1),px+7,py+17);
- sceneTargets.push({x:px+64,y:py+46,r:62,type:'land',index:p});
- const group=s.animals.filter((a,i)=>i%paddockCount===p);group.forEach((a,j)=>{const ax=px+22+(j%4)*28,ay=py+49+Math.floor(j/4)*28;x.textAlign='center';x.font='22px "Segoe UI Emoji",serif';x.fillText(a.emoji||'🐄',ax,ay);x.font='8px system-ui';x.fillStyle='#20351e';x.fillText((a.name||a.kind).slice(0,8),ax,ay+9);sceneTargets.push({x:ax,y:ay-7,r:17,type:'animal',id:a.id});});}
- const pastureAnimals=s.animals.filter((a,i)=>i%paddockCount===s.selectedPasture);
- // Instalaciones compradas visibles y seleccionables en el mapa.
- const drawBuilding=(bx,by,emoji,label,type)=>{x.fillStyle='#f3e5c5';x.fillRect(bx-48,by-34,96,64);x.strokeStyle='#68472c';x.lineWidth=3;x.strokeRect(bx-48,by-34,96,64);x.textAlign='center';x.font='30px "Segoe UI Emoji",serif';x.fillText(emoji,bx,by+2);x.fillStyle='#382719';x.font='bold 10px system-ui';x.fillText(label,bx,by+22);sceneTargets.push({x:bx,y:by,r:48,type:'building',building:type});};
- if(s.feedMillLevel>0)drawBuilding(835,465,'🏭','PLANTA '+s.feedMillLevel+'%','mill');
- if(s.vetLevel>0)drawBuilding(835,125,'🩺','VETERINARIA '+s.vetLevel+'%','vet');
- // Información visual del potrero y corrales individuales.
- x.fillStyle='#fff2d1';x.fillRect(22,455,330,78);x.strokeStyle='#684b2e';x.lineWidth=3;x.strokeRect(22,455,330,78);
- x.fillStyle='#4c3522';x.font='bold 19px system-ui';x.textAlign='left';x.fillText('POTRERO '+(s.selectedPasture+1)+' / '+s.pasture,38,482);
- x.font='13px system-ui';x.fillText('Animales en esta vista: '+pastureAnimals.length,38,507);
- const paddockCorrals=s.individualCorrals.filter(q=>q.pasture===s.selectedPasture);
- x.fillText('Corrales individuales: '+paddockCorrals.length,38,525);
- paddockCorrals.forEach((q,i)=>{const px=390+(i%4)*135,py=450+Math.floor(i/4)*45;x.fillStyle='#c49a60';x.fillRect(px,py,112,34);x.strokeStyle='#684b2e';x.strokeRect(px,py,112,34);x.fillStyle='#382719';x.font='bold 11px system-ui';x.textAlign='center';x.fillText(q.name,px+56,py+14);x.font='10px system-ui';x.fillText(q.animalIds.length+'/'+q.capacity+' animales',px+56,py+27);sceneTargets.push({x:px+56,y:py+17,r:55,type:'corral',index:s.individualCorrals.indexOf(q)});});
- s.vehicles.forEach((v,i)=>{const px=790+(i%3)*65,py=390+Math.floor(i/3)*34;const tractor=/tractor/i.test(v.name);
- x.font='29px "Segoe UI Emoji",serif';x.textAlign='center';x.fillText(tractor?'🚜':(/camion|torton|remolque/i.test(v.name)?'🚚':'🛻'),px,py);
- x.font='9px system-ui';x.fillStyle='#20351e';x.fillText((v.name||'Vehículo').slice(0,12),px,py+10);
- sceneTargets.push({x:px,y:py-7,r:22,type:'vehicle',index:i});});
-
- if(tab==='jaripeo'||tab==='torneos'||tab==='campeonato'){
- const tournament=tab!=='jaripeo';x.fillStyle='#8eaf70';x.fillRect(0,0,W,H);x.fillStyle='#526d43';
- for(let i=0;i<22;i++){x.beginPath();x.arc(i*48,115+(i%3)*18,30,0,Math.PI*2);x.fill();}
- x.fillStyle='#c5a16c';x.beginPath();x.ellipse(500,360,390,180,0,0,Math.PI*2);x.fill();x.fillStyle='#8b5738';x.beginPath();x.ellipse(500,355,330,135,0,0,Math.PI*2);x.fill();x.fillStyle='#d7b783';x.beginPath();x.ellipse(500,355,285,105,0,0,Math.PI*2);x.fill();
- x.strokeStyle='#e5d0a0';x.lineWidth=12;x.beginPath();x.ellipse(500,355,350,150,0,0,Math.PI*2);x.stroke();
- for(let i=0;i<36;i++){const a=i*Math.PI*2/36,px=500+Math.cos(a)*365,py=355+Math.sin(a)*158;x.fillStyle=i%2?'#9b3026':'#e5c27b';x.fillRect(px-9,py-12,18,24);}
- x.fillStyle='#68452c';x.fillRect(420,190,160,42);x.fillStyle='#f7e5b8';x.font='bold 24px system-ui';x.textAlign='center';x.fillText(tournament?'TORNEO GANADERO':'GRAN JARIPEO',500,220);
- for(let i=0;i<9;i++){x.font='30px serif';x.fillText(['🤠','👨','👩','🤠','👨','👩','🤠','👨','👩'][i],170+i*82,125+(i%2)*16);}
- x.font='68px serif';x.fillText('🐂',500,380);x.font='36px serif';x.fillText('🤠',570,385);x.textAlign='left';x.fillStyle='#fff4d5';x.font='bold 25px system-ui';x.fillText(tournament?'RECINTO DEL TORNEO':'ARENA DE JARIPEO',28,42);
- }else if(tab==='viajes'){
- x.fillStyle='#8eb76b';x.fillRect(0,0,W,H);x.fillStyle='#c7a875';x.beginPath();x.moveTo(360,560);x.quadraticCurveTo(560,400,420,280);x.quadraticCurveTo(280,170,520,0);x.lineTo(690,0);x.quadraticCurveTo(430,190,560,300);x.quadraticCurveTo(730,440,520,560);x.fill();x.font='100px serif';x.textAlign='center';x.fillText('🚚',500,330);x.font='48px serif';x.fillText('🐂',590,330);x.textAlign='left';x.fillStyle='#fff4d5';x.font='bold 25px system-ui';x.fillText('CAMINO A LA COMPETENCIA',28,42);
+ const count=Math.max(1,Number(s.pasture)||1),cols=Math.min(4,count),cw=158,sx=28,sy=340;
+ for(let p=0;p<count;p++){
+  const col=p%cols,row=Math.floor(p/cols),px=sx+col*cw,py=sy+row*93,sel=p===s.selectedPasture;
+  poly([[px,py],[px+140,py-7],[px+148,py+68],[px+8,py+78]],sel?'#b6bd78':'#9caa68',sel?'#f2dfaa':'#5f7544',sel?5:3);
+  ln([[px+5,py+5],[px+143,py-2]],'#604a30',4);ln([[px+9,py+76],[px+148,py+68]],'#604a30',4);
+  for(let j=0;j<6;j++){let fx=px+8+j*27,fy=py+4-j*1.4;x.fillStyle='#62482d';x.fillRect(fx,fy-8,5,25);x.fillRect(fx,py+55-j*1.3,5,25);}
+  ln([[px+8,py+28],[px+145,py+20]],'#80613b',2);ln([[px+10,py+54],[px+147,py+46]],'#80613b',2);
+  txt('POTRERO '+(p+1),px+12,py+16,10,'#fff0c9');
+  sceneTargets.push({x:px+72,y:py+36,r:64,type:'land',index:p});
+  s.animals.filter((a,i)=>i%count===p).forEach((a,j)=>{let ax=px+27+(j%4)*29,ay=py+43+Math.floor(j/4)*23;ell(ax,ay+3,14,5,'#34452c66');x.font='24px "Segoe UI Emoji",serif';x.textAlign='center';x.fillText(a.emoji||'🐄',ax,ay);txt((a.name||a.kind).slice(0,7),ax,ay+12,8,'#24351f','center');sceneTargets.push({x:ax,y:ay-7,r:17,type:'animal',id:a.id});});
  }
- x.textAlign='left';x.fillStyle='#fff5df';x.font='bold 24px system-ui';x.shadowColor='#263a20';x.shadowBlur=4;x.fillText('RANCHO EL ENCINO',28,42);x.shadowBlur=0;
+ // Instalaciones especiales como edificios tridimensionales.
+ const building=(bx,by,emoji,label,type,wall,roof)=>{
+  ell(bx+3,by+40,58,12,'#263d2855');poly([[bx-49,by-4],[bx+35,by-4],[bx+53,by+10],[bx-31,by+10]],'#e5d6b5');
+  x.fillStyle=wall;x.fillRect(bx-48,by-37,82,75);x.strokeStyle='#5b422c';x.lineWidth=3;x.strokeRect(bx-48,by-37,82,75);
+  poly([[bx-55,by-37],[bx-7,by-69],[bx+43,by-37],[bx+27,by-29],[bx-7,by-52],[bx-39,by-29]],roof,'#50382a',3);
+  x.fillStyle='#65482f';x.fillRect(bx-15,by+5,23,33);x.fillStyle='#9bc1bf';x.fillRect(bx-39,by-20,17,17);
+  txt(emoji,bx+17,by-1,28,'#fff','center');txt(label,bx-5,by+53,10,'#fff0ce','center');
+  sceneTargets.push({x:bx-5,y:by-10,r:52,type:'building',building:type});
+ };
+ if(s.feedMillLevel>0)building(850,395,'🏭','PLANTA '+s.feedMillLevel+'%','mill','#c8b38b','#7c4b35');
+ if(s.vetLevel>0)building(850,500,'🩺','VETERINARIA '+s.vetLevel+'%','vet','#e0d5b9','#668b55');
+ // Corrales individuales y vehículos.
+ const corrals=(s.individualCorrals||[]).filter(q=>q.pasture===s.selectedPasture);
+ corrals.forEach((q,i)=>{let px=370+(i%3)*145,py=500+Math.floor(i/3)*35;poly([[px,py],[px+105,py-5],[px+112,py+24],[px+7,py+30]],'#b58a54','#62462c',3);txt(q.name,px+55,py+12,10,'#fff0d4','center');txt(q.animalIds.length+'/'+q.capacity+' animales',px+55,py+24,8,'#fff0d4','center');sceneTargets.push({x:px+56,y:py+12,r:55,type:'corral',index:s.individualCorrals.indexOf(q)});});
+ (s.vehicles||[]).forEach((v,i)=>{let px=700+(i%3)*65,py=305+Math.floor(i/3)*34;ell(px,py+3,22,6,'#273b2a66');x.font='27px "Segoe UI Emoji",serif';x.textAlign='center';x.fillText(/tractor/i.test(v.name)?'🚜':(/camion|torton|remolque/i.test(v.name)?'🚚':'🛻'),px,py);txt((v.name||'Vehículo').slice(0,10),px,py+12,8,'#24351f','center');sceneTargets.push({x:px,y:py-7,r:22,type:'vehicle',index:i});});
+ // Rótulos discretos integrados al escenario.
+ x.fillStyle='#17271cbb';x.fillRect(18,18,250,42);x.strokeStyle='#d2b477';x.lineWidth=2;x.strokeRect(18,18,250,42);txt('RANCHO EL ENCINO',31,45,20,'#fff0cf');
+ x.fillStyle='#17271cbb';x.fillRect(18,510,245,32);txt('POTRERO '+((s.selectedPasture||0)+1)+' / '+s.pasture+' · '+s.animals.length+' animales',29,531,12,'#fff0cf');
+ if(tab==='jaripeo'||tab==='torneos'||tab==='campeonato'){
+  x.fillStyle='#8aa96a';x.fillRect(0,0,W,H);for(let i=0;i<22;i++)ell(i*48,115+(i%3)*18,30,22,'#456d3d');
+  ell(500,370,400,185,'#745033');ell(500,360,365,157,'#c5a16c');ell(500,355,300,118,'#a9794d');ell(500,355,260,92,'#d6b783');
+  x.strokeStyle='#e5d0a0';x.lineWidth=12;x.beginPath();x.ellipse(500,355,350,150,0,0,Math.PI*2);x.stroke();
+  for(let i=0;i<36;i++){let ang=i*Math.PI*2/36,px=500+Math.cos(ang)*365,py=355+Math.sin(ang)*158;x.fillStyle=i%2?'#9b3026':'#e5c27b';x.fillRect(px-9,py-12,18,24);}
+  x.fillStyle='#68452c';x.fillRect(420,190,160,42);txt(tab==='jaripeo'?'GRAN JARIPEO':'TORNEO GANADERO',500,218,22,'#f7e5b8','center');
+  for(let i=0;i<9;i++){x.font='30px serif';x.textAlign='center';x.fillText(['🤠','👨','👩','🤠','👨','👩','🤠','👨','👩'][i],170+i*82,125+(i%2)*16);}
+  x.font='68px serif';x.fillText('🐂',500,380);x.font='36px serif';x.fillText('🤠',570,385);txt(tab==='jaripeo'?'ARENA DE JARIPEO':'RECINTO DEL TORNEO',28,42,25,'#fff4d5');
+ }else if(tab==='viajes'){
+  x.fillStyle='#8eb76b';x.fillRect(0,0,W,H);poly([[360,560],[520,560],[690,0],[520,0]],'#c7a875');ln([[360,560],[520,0]],'#e2c99a',3);ln([[520,560],[690,0]],'#a9895d',3);x.font='100px serif';x.textAlign='center';x.fillText('🚚',500,330);x.font='48px serif';x.fillText('🐂',590,330);txt('CAMINO A LA COMPETENCIA',28,42,25,'#fff4d5');
+ }
+ x.textAlign='left';txt('IMPERIO GANADERO',W-24,35,14,'#fff4d5','right');
 }
 
 $('scene').addEventListener('click',ev=>{const canvas=$('scene'),rect=canvas.getBoundingClientRect(),px=(ev.clientX-rect.left)*canvas.width/rect.width,py=(ev.clientY-rect.top)*canvas.height/rect.height;
