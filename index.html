@@ -64,6 +64,17 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 @media(max-width:850px){main{gap:9px}.scene-panel canvas{min-height:260px}}
 @media(max-width:600px){header{padding:7px 10px}.stats .pill{font-size:11px;padding:5px 7px}.scene-panel canvas{min-height:230px}.scene-panel{padding:9px}.tabs{padding:6px}.tabs button{min-width:66px;min-height:46px}}
 @media(prefers-reduced-motion:no-preference){.panel,.card,button{transition:box-shadow .2s ease,filter .2s ease,transform .2s ease}.profile-avatar{animation:avatarGlow 5s ease-in-out infinite alternate}@keyframes avatarGlow{from{box-shadow:0 4px 10px #59432622}to{box-shadow:0 7px 18px #a9844355}}}
+</style><style>
+/* Ambientación de aventura tropical, inspirada en simuladores cinematográficos de parques */
+body{background:radial-gradient(ellipse at 50% 0%,#536847 0,#1b2c20 52%,#0c1510 100%)}
+header{background:linear-gradient(105deg,#101d17,#29472d 48%,#111d16);border-bottom:2px solid #c3a15e}
+.scene-panel{background:linear-gradient(145deg,#e9e1c9,#c7b78f);border-color:#a68a55}
+.scene-panel canvas{filter:saturate(1.18) contrast(1.08) brightness(.97);box-shadow:inset 0 0 0 2px #f0d9a1,0 12px 32px #07150d99}
+.camera-controls{background:linear-gradient(100deg,#101c16f2,#29462ff2);border-color:#c6a15c}
+.tabs{background:linear-gradient(180deg,#263e2a,#0b140e);border-top-color:#c09a54}
+.game-modal{background:linear-gradient(145deg,#f2ead7,#d6c49b);border-color:#63482c}
+.login-gate{background:radial-gradient(ellipse at 50% 35%,#526b3dcc,#101b15f5)}
+@media(prefers-reduced-motion:no-preference){.scene-panel canvas{animation:sceneBreath 12s ease-in-out infinite alternate}@keyframes sceneBreath{from{filter:saturate(1.12) contrast(1.04) brightness(.98)}to{filter:saturate(1.2) contrast(1.08) brightness(1.02)}}}
 </style></head><body><div class="login-gate" id="loginGate"><div class="login-card"><div class="login-mark">🐂🌾</div><h1>IMPERIO GANADERO</h1><p>Construye tu rancho. Cría campeones. Deja tu legado.</p><input id="playerNameInput" maxlength="24" placeholder="Nombre de jugador" autocomplete="nickname"><button onclick="enterGame()" style="width:100%;padding:13px;background:#365b39">Entrar al rancho</button><p class="muted">Versión de pruebas · El progreso se guarda en este navegador.</p></div></div><div id="gameShell" hidden><header><div><h1>🐂 IMPERIO GANADERO</h1><small>Tu rancho, tu ganado, tu legado.</small></div><div class="stats"><span class="pill">🪙 <b id="money"></b></span><span class="pill">💎 <b id="premium"></b></span><span class="pill">⭐ <b id="rep"></b></span><span class="pill">🐄 <b id="count"></b></span><span class="pill">🌾 <b id="feed"></b></span></div><div class="top-tools"><button onclick="toggleSound()" id="soundBtn">🔊 Sonido</button><button onclick="openSettings()">⚙ Ajustes</button></div></header><main><section class="panel scene-panel"><h2>🌵 Rancho El Encino</h2><canvas id="scene" width="1000" height="560"></canvas><div class="camera-controls" id="cameraControls"><button type="button" onclick="cameraZoomBy(-0.1)" aria-label="Alejar">−</button><span id="cameraZoomLabel">Zoom 100%</span><button type="button" onclick="cameraZoomBy(0.1)" aria-label="Acercar">+</button><button type="button" onclick="cameraRotate(-15)">↶ Girar</button><button type="button" onclick="cameraRotate(15)">Girar ↷</button><button type="button" onclick="cameraReset()">Centrar vista</button></div><div class="map-controls"><button onclick="changePasture(-1)">◀ Potrero anterior</button><b id="pastureLabel">Potrero 1 / 1</b><button onclick="changePasture(1)">Potrero siguiente ▶</button></div><p class="muted">Tu rancho es el centro de la experiencia. Selecciona los menús inferiores para administrar cada área.</p><div id="msg">¡Bienvenido! Comienza cuidando tu ganado.</div></section><aside class="panel profile-panel"><div class="profile-avatar">🤠</div><h2 id="profileName">Ganadero</h2><div class="card"><b>Perfil del jugador</b><p class="muted">Prestigio: <b id="profileRep">0</b></p><p class="muted">Animales: <b id="profileCount">0</b></p><p class="muted">Victorias: <b id="profileWins">0</b></p></div><div class="card"><b>Mi rancho</b><p class="muted">Rancho El Encino</p><p class="muted">Terreno: <span id="profileLand">1</span></p></div><button onclick="tab='perfil';render()">Ver perfil completo</button></aside></main><div class="modal-backdrop" id="panelBackdrop" onclick="if(event.target===this)closePanel()"><section class="game-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-heading"><h2 id="modalTitle">Imperio Ganadero</h2><button onclick="closePanel()" aria-label="Cerrar ventana">✕</button></div><div id="content"></div></section></div><nav class="tabs"><button class="tab" data-tab="tienda">🛒 Tienda</button><button class="tab active" data-tab="ganado">🐄 Ganado</button><button class="tab" data-tab="genetica">🧬 Genética</button><button class="tab" data-tab="rancho">🏡 Rancho</button><button class="tab" data-tab="jaripeo">🏟️ Jaripeo</button><button class="tab" data-tab="viajes">🚚 Viajes</button><button class="tab" data-tab="misiones">📜 Misiones</button><button class="tab" data-tab="agricultura">🌾 Agricultura</button><button class="tab" data-tab="mercado">🏪 Mercado</button><button class="tab" data-tab="transporte">🚜 Transporte</button><button class="tab" data-tab="torneos">🏆 Torneos</button><button class="tab" data-tab="campeonato">👑 Campeonato</button><button class="tab" data-tab="perfil">Mi rancho</button><button class="tab" data-tab="diamantes">💎 Premium</button><button class="tab" data-tab="amistades">🤝 Amistades</button></nav></div><script>
 const initial={money:1500,rep:0,feed:35,animals:[{id:1,name:'Lucero',kind:'Vaca',emoji:'🐄',sex:'Hembra',age:3,months:36,weight:420,health:85,gen:62,value:500},{id:2,name:'Relámpago',kind:'Toro',emoji:'🐂',sex:'Macho',age:4,months:48,weight:610,health:90,gen:78,value:900},{id:3,name:'Manchas',kind:'Becerro',emoji:'🐮',sex:'Macho',age:1,months:1,weight:150,health:95,gen:55,value:250}],buildings:[],wins:0,missions:[]};
 let s;try{s=JSON.parse(localStorage.getItem('igSave'))||initial}catch(e){s=initial}let tab='ganado',modalOpen=false,sceneTargets=[];const $=id=>document.getElementById(id);let cameraZoom=Math.min(1.6,Math.max(0.75,Number(s.cameraZoom)||1)),cameraRotation=Number(s.cameraRotation)||0,cameraDragging=null,suppressSceneClick=false;s.premium=s.premium??30;s.diamondHistory=s.diamondHistory||[];;s.playerName=s.playerName||'Ganadero';s.hasEntered=!!s.hasEntered;s.soundEnabled=s.soundEnabled??true;s.trip=s.trip||null;s.eventAt=s.eventAt||Date.now()+5*60*1000;s.toroElegido=s.toroElegido||null;
@@ -212,6 +223,36 @@ function draw(){
   ell(px,py,r,r*.82,'#355b37');ell(px-8,py-8,r*.68,r*.58,'#557d43');
   ell(px+8,py-3,r*.55,r*.48,'#456e3d');ell(px-7,py-12,r*.34,r*.3,'#789653');
  }
+ // Vegetación tropical cinematográfica: helechos y hojas grandes en los bordes del escenario.
+ for(let side=0;side<2;side++){
+  const base=side===0?0:965;
+  for(let i=0;i<9;i++){
+   const bx=base+(side===0?i*5:-i*5),by=250+i*35;
+   x.save();x.translate(bx,by);x.rotate((side===0?1:-1)*(.25+i*.035));
+   for(let k=0;k<5;k++){
+    x.save();x.rotate((k-2)*.24);
+    x.beginPath();x.moveTo(0,0);x.quadraticCurveTo((side===0?1:-1)*(18+k*3),-22,(side===0?1:-1)*(10+k*5),-48);
+    x.quadraticCurveTo((side===0?1:-1)*(-5-k*2),-27,0,0);
+    x.fillStyle=k%2?'#294d32':'#3d693b';x.fill();x.restore();
+   }
+   x.restore();
+  }
+ }
+ // Rayos de sol filtrados por la copa de los árboles.
+ x.save();x.globalCompositeOperation='screen';
+ for(let i=0;i<5;i++){
+  const ray=x.createLinearGradient(180+i*150,80,260+i*145,470);
+  ray.addColorStop(0,'#fff2c018');ray.addColorStop(.55,'#fff0b00b');ray.addColorStop(1,'#fff0b000');
+  x.fillStyle=ray;poly([[180+i*150,80],[205+i*150,80],[340+i*145,470],[280+i*145,470]],ray);
+ }
+ x.restore();
+ // Bruma baja en capas para dar profundidad de selva.
+ for(let i=0;i<4;i++){
+  const mist=x.createLinearGradient(0,260+i*42,0,315+i*42);
+  mist.addColorStop(0,'#e7edcf00');mist.addColorStop(.5,'#e7edcf20');mist.addColorStop(1,'#e7edcf00');
+  x.fillStyle=mist;x.fillRect(0,260+i*42,W,58);
+ }
+
  // Pasto en primer plano: pequeñas briznas para dar escala y profundidad.
  for(let i=0;i<190;i++){let px=(i*83+19)%1000,py=300+(i*37)%260;x.strokeStyle=i%3?'#496d36aa':'#c1bd70aa';x.lineWidth=1.4;x.beginPath();x.moveTo(px,py+5);x.lineTo(px-2+(i%5),py-3-(i%7));x.stroke();}
 
