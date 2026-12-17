@@ -154,17 +154,17 @@ function draw(){
  for(let i=0;i<28;i++){const bx=30+(i*113)%930,by=500+(i%3)*13;x.fillStyle=i%2?'#477c3d':'#6c9d4d';x.beginPath();x.arc(bx,by,5+(i%4),0,Math.PI*2);x.fill();}
  // Mapa interactivo: todos los animales, parcelas y vehículos.
  sceneTargets=[];
- const animalCols=9,animalStartX=135,animalStartY=255,animalGapX=67,animalGapY=43;
+ const animalCols=10,animalStartX=125,animalStartY=255,animalGapX=78,animalGapY=34;
  s.animals.forEach((a,i)=>{const px=animalStartX+(i%animalCols)*animalGapX,py=animalStartY+Math.floor(i/animalCols)*animalGapY;
  x.textAlign='center';x.font='25px "Segoe UI Emoji",serif';x.fillText(a.emoji||'🐄',px,py);
  x.font='10px system-ui';x.fillStyle='#20351e';x.fillText((a.name||a.kind).slice(0,12),px,py+10);
  sceneTargets.push({x:px,y:py-8,r:19,type:'animal',id:a.id});});
- const landCount=Math.max(1,Number(s.pasture)||1),landCols=10,landX=28,landY=505,landW=88,landH=37;
- for(let i=0;i<landCount;i++){const px=landX+(i%landCols)*(landW+7),py=landY+Math.floor(i/landCols)*42;
+ const landCount=Math.max(1,Number(s.pasture)||1),landCols=10,landX=25,landY=438,landW=91,landH=18;
+ for(let i=0;i<landCount;i++){const px=landX+(i%landCols)*(landW+7),py=landY+Math.floor(i/landCols)*20;
  x.fillStyle=i%2?'#9fbd68':'#b5c77a';x.fillRect(px,py,landW,landH);x.strokeStyle='#6b5838';x.lineWidth=2;x.strokeRect(px,py,landW,landH);
- x.fillStyle='#263c24';x.font='bold 10px system-ui';x.textAlign='center';x.fillText('TERRENO '+(i+1),px+landW/2,py+22);
- sceneTargets.push({x:px+landW/2,y:py+landH/2,r:Math.max(landW,landH)/2,type:'land',index:i});}
- s.vehicles.forEach((v,i)=>{const px=790+(i%3)*65,py=455+Math.floor(i/3)*43;const tractor=/tractor/i.test(v.name);
+ x.fillStyle='#263c24';x.font='bold 10px system-ui';x.textAlign='center';x.fillText('T'+(i+1),px+landW/2,py+13);
+ sceneTargets.push({x:px+landW/2,y:py+landH/2,r:18,type:'land',index:i});}
+ s.vehicles.forEach((v,i)=>{const px=790+(i%3)*65,py=390+Math.floor(i/3)*34;const tractor=/tractor/i.test(v.name);
  x.font='29px "Segoe UI Emoji",serif';x.textAlign='center';x.fillText(tractor?'🚜':(/camion|torton|remolque/i.test(v.name)?'🚚':'🛻'),px,py);
  x.font='9px system-ui';x.fillStyle='#20351e';x.fillText((v.name||'Vehículo').slice(0,12),px,py+10);
  sceneTargets.push({x:px,y:py-7,r:22,type:'vehicle',index:i});});
@@ -185,7 +185,7 @@ function draw(){
 }
 
 $('scene').addEventListener('click',ev=>{const canvas=$('scene'),rect=canvas.getBoundingClientRect(),px=(ev.clientX-rect.left)*canvas.width/rect.width,py=(ev.clientY-rect.top)*canvas.height/rect.height;
- const hit=sceneTargets.slice().reverse().find(t=>Math.hypot(px-t.x,py-t.y)<=t.r);if(!hit)return;
+ const hit=sceneTargets.slice().reverse().find(t=>Math.hypot(px-t.x,py-t.y)<=t.r);if(!hit||tab!=='ganado'&&tab!=='rancho')return;
  let html='',title='';
  if(hit.type==='animal'){const a=s.animals.find(v=>v.id===hit.id);if(!a)return;title='🐄 '+a.name;html='<div class="card"><h3>'+a.emoji+' '+a.name+'</h3><p>'+a.kind+' · '+a.age+' años · '+a.weight+' kg</p><p>Condición: '+a.health+'% · Genética: '+a.gen+'/100</p><p>Línea: '+(a.lineage||'Sin dato')+'</p><button onclick="closePanel();tab=\'ganado\';modalOpen=true;render()">Abrir ficha completa</button></div>';}
  if(hit.type==='land'){title='🌱 Terreno '+(hit.index+1);const crop=s.fields[hit.index];html='<div class="card"><h3>Terreno '+(hit.index+1)+'</h3><p>Parcela del rancho. '+(crop?'Cultivo: '+crop.crop+' · Calidad '+crop.quality+'%':'Sin cultivo registrado en esta parcela.')+'</p><p>Terrenos totales: '+(s.pasture||1)+'</p><button onclick="closePanel();tab=\'agricultura\';modalOpen=true;render()">Abrir agricultura</button></div>';}
