@@ -22,7 +22,7 @@ h1{font-size:clamp(17px,2.4vw,27px);margin:0;text-shadow:0 2px 8px #000;letter-s
 <div id="loading"><div class="loader">🌿 Preparando el rancho 3D…<p style="font-size:12px;color:#d7c9a5">Cargando escenario y modelos</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-window.addEventListener('error',e=>{const l=document.querySelector('#loading');if(l){l.classList.remove('hide');l.innerHTML='<div class="loader">No se pudo iniciar el escenario 3D.<p style="font-size:12px;color:#d7c9a5">Recarga la página. Si el problema continúa, revisaremos la conexión gráfica.</p></div>'}});
+window.addEventListener('error',e=>{const l=document.querySelector('#loading');if(l){l.classList.remove('hide');const msg=(e.message||'Error desconocido')+' · línea '+(e.lineno||'?');l.innerHTML='<div class="loader">Error al iniciar el escenario 3D.<p style="font-size:12px;color:#ffd9a8;max-width:90vw;overflow-wrap:anywhere">'+msg.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))+'</p></div>'}});
 window.addEventListener('unhandledrejection',()=>{const l=document.querySelector('#loading');if(l){l.classList.remove('hide');l.innerHTML='<div class="loader">No se pudo cargar el motor 3D.<p style="font-size:12px;color:#d7c9a5">Comprueba tu conexión a internet y vuelve a intentarlo.</p></div>'}});
 const host=document.querySelector('#world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4c7);scene.fog=new THREE.FogExp2(0xb6c9ae,.009);
