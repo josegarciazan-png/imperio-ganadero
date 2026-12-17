@@ -114,7 +114,7 @@ app.get("/api/me", requireUser, async (req, res) => {
   }
 });
 
-app.get("*", (req, res, next) => {
+app.get(/.*/, (req, res, next) => {
   if (req.path.startsWith("/api/")) return res.status(404).json({ error: "Ruta no encontrada." });
   res.sendFile(path.join(__dirname, "index.html"), error => error && next(error));
 });
