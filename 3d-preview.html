@@ -25,14 +25,19 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 window.addEventListener('error',e=>{const l=document.querySelector('#loading');if(l){l.classList.remove('hide');const msg=(e.message||'Error desconocido')+' · línea '+(e.lineno||'?');l.innerHTML='<div class="loader">Error al iniciar el escenario 3D.<p style="font-size:12px;color:#ffd9a8;max-width:90vw;overflow-wrap:anywhere">'+msg.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))+'</p></div>'}});
 window.addEventListener('unhandledrejection',()=>{const l=document.querySelector('#loading');if(l){l.classList.remove('hide');l.innerHTML='<div class="loader">No se pudo cargar el motor 3D.<p style="font-size:12px;color:#d7c9a5">Comprueba tu conexión a internet y vuelve a intentarlo.</p></div>'}});
 const host=document.querySelector('#world');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4c7);scene.fog=new THREE.FogExp2(0xb6c9ae,.009);
-const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);let target=new THREE.Vector3(0,2,0),radius=39,theta=.65,phi=1.02,autoRotate=true;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe7f4ff,0x52613a,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4c7);scene.fog=new THREE.FogExp2(0xb6c9ae,.0065);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);let target=new THREE.Vector3(0,2,0),radius=54,theta=.65,phi=.98,autoRotate=false;
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.setClearColor(0x9cc4c7,1);host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe7f4ff,0x52613a,2.35));
+// Cielo degradado y disco solar para una iluminación de campo más cinematográfica.
+const sky=new THREE.Mesh(new THREE.SphereGeometry(190,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vWorld; void main(){vec4 p=modelMatrix*vec4(position,1.0);vWorld=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying vec3 vWorld; void main(){float h=normalize(vWorld).y;vec3 low=vec3(0.78,0.83,0.76);vec3 high=vec3(0.20,0.48,0.67);float k=smoothstep(-0.12,0.72,h);gl_FragColor=vec4(mix(low,high,k),1.0);}'}));scene.add(sky);
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),new THREE.MeshBasicMaterial({color:0xffe5ad}));sunDisc.position.set(-70,65,-100);scene.add(sunDisc);
 const sun=new THREE.DirectionalLight(0xffe2ae,3.1);sun.position.set(-28,42,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
 const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough});
 const grass=mat(0x62834a),darkGrass=mat(0x456b3e),soil=mat(0x9a7950),wood=mat(0x76502f),cream=mat(0xe7d5ac),roof=mat(0x713b2d),leaf=mat(0x315d36),leaf2=mat(0x477746),leaf3=mat(0x78934c),white=mat(0xe8e1cd),black=mat(0x292b25),waterMat=new THREE.MeshStandardMaterial({color:0x4f9da0,roughness:.22,metalness:.12,transparent:true,opacity:.88});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Hierba fina en grupos: da escala y textura al potrero sin sobrecargar el navegador.
+const grassBlade=new THREE.ConeGeometry(.055,.48,4);grassBlade.translate(0,.24,0);const grassField=new THREE.InstancedMesh(grassBlade,mat(0x78964d),1700);const dummy=new THREE.Object3D();let bladeCount=0;for(let i=0;i<1700;i++){const x=(Math.random()-.5)*105,z=(Math.random()-.5)*95;if((Math.abs(x)<36&&Math.abs(z)<20)||(x>27&&z>-14&&z<7))continue;dummy.position.set(x,.02,z);dummy.rotation.y=Math.random()*Math.PI;const sc=.45+Math.random()*.9;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();grassField.setMatrixAt(bladeCount++,dummy.matrix)}grassField.count=bladeCount;grassField.receiveShadow=true;scene.add(grassField);
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function cone(r,h,m,x,y,z,n=7){const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 function cylinder(rt,rb,h,m,x,y,z,n=8){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
@@ -41,7 +46,8 @@ for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=77+(i%3)*5;const h=8+(i%5)*2;cons
 // gentle undulating pasture patches
 for(let i=0;i<85;i++){const x=(Math.random()-.5)*95,z=(Math.random()-.5)*90;if(Math.abs(x)<13&&Math.abs(z)<12)continue;const p=new THREE.Mesh(new THREE.CircleGeometry(1+Math.random()*3,9),i%3?darkGrass:leaf2);p.rotation.x=-Math.PI/2;p.position.set(x,.025,z);p.scale.set(1.3,.7,1);scene.add(p)}
 // Laguna de agua con orilla natural, piedras y reflejo suave
-const pond=new THREE.Mesh(new THREE.CircleGeometry(8,48),waterMat);pond.rotation.x=-Math.PI/2;pond.scale.set(1.45,.78,1);pond.position.set(39,.12,-4);scene.add(pond);
+const pond=new THREE.Mesh(new THREE.CircleGeometry(8,64),waterMat);pond.rotation.x=-Math.PI/2;pond.scale.set(1.45,.78,1);pond.position.set(39,.12,-4);scene.add(pond);
+const rippleMat=new THREE.MeshBasicMaterial({color:0xb5d8d0,transparent:true,opacity:.23,side:THREE.DoubleSide});const ripples=[];for(let i=0;i<4;i++){const ring=new THREE.Mesh(new THREE.RingGeometry(1.1+i*.8,1.18+i*.8,64),rippleMat);ring.rotation.x=-Math.PI/2;ring.position.set(39,.145+i*.001,-4);ring.scale.set(1.45,.78,1);scene.add(ring);ripples.push(ring)}
 const shore=mat(0xb4a078);const bank=new THREE.Mesh(new THREE.RingGeometry(7.7,9.1,48),shore);bank.rotation.x=-Math.PI/2;bank.scale.set(1.45,.78,1);bank.position.set(39,.07,-4);scene.add(bank);
 for(let i=0;i<28;i++){const a=i/28*Math.PI*2;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.35,0),mat(i%2?0x817d68:0xaaa184));rock.position.set(39+Math.cos(a)*(11+Math.random()),.28,-4+Math.sin(a)*(6+Math.random()));rock.scale.y=.55;rock.castShadow=true;scene.add(rock)}
 // ranch lane
@@ -141,7 +147,7 @@ function cattleAnimal(x,z,breedName='Brahman',kind='cow',scale=1){
 // Muestra representativa: cada raza aparece con un ejemplar; se alternan toros, vacas y becerros.
 breedCatalog.forEach((b,i)=>{const col=i%7,row=Math.floor(i/7);const x=-29+col*9.2,z=-11+row*9.4;const kind=i%3===0?'bull':i%3===1?'cow':'calf';cattleAnimal(x,z,b.name,kind,kind==='bull' ? .9 : 1)});
 // tropical trees, trunks and layered crowns
-function tree(x,z,s=1){cylinder(.28*s,.42*s,3.5*s,wood,x,1.75*s,z,7);cone(2.1*s,3.2*s,leaf,x,4.0*s,z,7);cone(1.75*s,2.8*s,leaf2,x,5.2*s,z,7);cone(1.35*s,2.3*s,leaf3,x,6.2*s,z,7)}
+function tree(x,z,s=1){cylinder(.28*s,.42*s,3.5*s,wood,x,1.75*s,z,10);for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),j===1?leaf2:j===2?leaf3:leaf);crown.scale.set((1.65-j*.18)*s,(1.55-j*.12)*s,(1.5-j*.12)*s);crown.position.set(x+(j-1)*.55*s,(4.1+j*.62)*s,z+(j%2?-.28:.28)*s);crown.castShadow=true;scene.add(crown)}}
 for(let i=0;i<95;i++){let x=(Math.random()-.5)*110,z=(Math.random()-.5)*100;if(Math.abs(x)<39&&Math.abs(z)<23)continue;tree(x,z,.65+Math.random()*.85)}
 // foreground palms
 function palm(x,z,s){cylinder(.22*s,.35*s,6*s,wood,x,3*s,z,8);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const fr=new THREE.Mesh(new THREE.ConeGeometry(.32*s,4.5*s,5),leaf2);fr.position.set(x+Math.cos(a)*1.55*s,6*s+Math.sin(i*2)*.25,z+Math.sin(a)*1.55*s);fr.rotation.z=Math.cos(a)*.55;fr.rotation.x=Math.sin(a)*.55;scene.add(fr)}}
@@ -158,7 +164,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{down=true;px=e.clientX;py
 renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-px)*.006;phi=Math.max(.28,Math.min(1.48,phi+(e.clientY-py)*.005));px=e.clientX;py=e.clientY;updateCamera()});
 renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointercancel',()=>down=false);
 renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(15,Math.min(90,radius+e.deltaY*.035));updateCamera()},{passive:true});
-document.querySelector('#home').onclick=()=>{target.set(0,2,0);radius=39;theta=.65;phi=1.02;updateCamera()};
+document.querySelector('#home').onclick=()=>{target.set(0,2,0);radius=54;theta=.65;phi=.98;autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';document.querySelector('#hudTitle').textContent='Rancho Las Palmas · Vista panorámica';document.querySelector('#hudText').textContent='Vista amplia del rancho. Arrastra para girar la cámara y usa la rueda del ratón para acercarte.';updateCamera()};
 document.querySelector('#near').onclick=()=>{radius=Math.max(15,radius-5);updateCamera()};
 document.querySelector('#far').onclick=()=>{radius=Math.min(90,radius+5);updateCamera()};
 document.querySelector('#rotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.textContent='Rotación: '+(autoRotate?'activada':'pausada')};document.querySelector('#ground').onclick=()=>{phi=.78;radius=27;target.set(0,1.3,0);autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';document.querySelector('#hudTitle').textContent='Recorrido a nivel del rancho';document.querySelector('#hudText').textContent='Vista baja para observar el ganado y las instalaciones desde una perspectiva más cercana.';updateCamera()};
@@ -171,7 +177,7 @@ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime()
 if(autoRotate&&!down){theta+=.00035}
 sun.position.x=-28+Math.sin(t*.04)*7;
 herd.forEach((a,i)=>{a.head.rotation.z=Math.sin(t*1.25+a.phase)*.055;a.tail.rotation.x=Math.sin(t*2+a.phase)*.35;a.tail.rotation.z=-.65+Math.sin(t*1.7+a.phase)*.12;a.group.position.y=Math.sin(t*.9+a.phase)*.025;a.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*1.8+a.phase+j*Math.PI/2)*.045})});
-pond.material.opacity=.82+Math.sin(t*1.1)*.045;
+pond.material.opacity=.82+Math.sin(t*1.1)*.045;ripples.forEach((r,i)=>{const pulse=(t*.12+i*.23)%1;r.scale.set(1.45*(.65+pulse*.75),.78*(.65+pulse*.75),1);r.material.opacity=.24*(1-pulse)});
 renderer.render(scene,camera)}animate();
 document.querySelector('#loading').classList.add('hide');
 </script>
