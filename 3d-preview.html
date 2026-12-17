@@ -17,8 +17,8 @@ h1{font-size:clamp(17px,2.4vw,27px);margin:0;text-shadow:0 2px 8px #000;letter-s
 <body>
 <div id="world"></div>
 <div class="top"><div><h1>IMPERIO GANADERO</h1><div class="sub">PROTOTIPO DE RANCHO 3D · EXPLORACIÓN LIBRE</div></div>
-<div class="tools"><button id="home">Vista general</button><button id="near">Acercar</button><button id="far">Alejar</button><button id="rotate">Rotación: activada</button><button id="ground">Vista baja</button></div></div>
-<div class="hud"><b>Rancho Las Palmas · Vista 3D</b><p>Arrastra para girar la cámara · Usa la rueda para acercarte o alejarte · En teléfono, desliza para girar y usa los botones de zoom. Esta es la primera maqueta 3D: el siguiente paso será conectar el ganado, edificios y datos de tu partida.</p></div>
+<div class="tools"><button id="home">Vista general</button><button id="near">Acercar</button><button id="far">Alejar</button><button id="rotate">Rotación: activada</button><button id="ground">Vista baja</button><button id="barnView">Establo</button><button id="herdView">Ganado</button><button id="pondView">Laguna</button></div></div>
+<div class="hud"><b id="hudTitle">Rancho Las Palmas · Vista 3D</b><p id="hudText">Explora el rancho con la cámara libre. Usa los nuevos puntos de vista para visitar el establo, el ganado y la laguna. Esta maqueta sigue aislada de tu partida guardada.</p></div>
 <div id="loading"><div class="loader">🌿 Preparando el rancho 3D…<p style="font-size:12px;color:#d7c9a5">Cargando escenario y modelos</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -63,7 +63,7 @@ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),mat(0x9b7668));mu
 for(const dx of [-.7,.65])for(const dz of [-.36,.36]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.8,8),mat(coat));leg.position.set(dx,.55,dz);leg.castShadow=true;g.add(leg)}
 const ear1=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),mat(coat));ear1.scale.set(1,.45,1.6);ear1.position.set(.78,1.9,.42);g.add(ear1);const ear2=ear1.clone();ear2.position.z=-.42;g.add(ear2);
 if(spots){const spot=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),black);spot.scale.set(.3,.65,.9);spot.position.set(-.25,1.65,.48);g.add(spot)}
-g.position.set(x,0,z);g.scale.setScalar(scale);g.rotation.y=(Math.random()-.5)*.8;scene.add(g);herd.push({group:g,head,phase:Math.random()*Math.PI*2,baseY:head.position.y});return g}
+g.position.set(x,0,z);g.scale.setScalar(scale);g.rotation.y=(Math.random()-.5)*.8;scene.add(g);herd.push({group:g,head,tail,phase:Math.random()*Math.PI*2,baseY:head.position.y});return g}
 cow(-24,-7,1.25,0xe8e3d5,true);cow(-18,-10,.95,0xf0eee2,true);cow(-11,7,1.05,0x5b4030,false);cow(12,-8,1.15,0xf0eee2,true);cow(23,7,.9,0x8b5b38,false);cow(29,-7,1.1,0xf0eee2,true);
 // tropical trees, trunks and layered crowns
 function tree(x,z,s=1){cylinder(.28*s,.42*s,3.5*s,wood,x,1.75*s,z,7);cone(2.1*s,3.2*s,leaf,x,4.0*s,z,7);cone(1.75*s,2.8*s,leaf2,x,5.2*s,z,7);cone(1.35*s,2.3*s,leaf3,x,6.2*s,z,7)}
@@ -75,7 +75,7 @@ palm(-43,22,1.2);palm(43,20,1.1);palm(-42,-27,1.0);palm(42,-27,1.2);
 for(let i=0;i<7;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat(0xf3f1df));puff.scale.set(2.5,1,1.3);puff.position.set(j*2,Math.sin(j)*.4,0);cloud.add(puff)}cloud.position.set(-45+i*15,24+(i%3)*3,-55);scene.add(cloud)}
 // rocks / shrubs
 for(let i=0;i<45;i++){const x=(Math.random()-.5)*90,z=(Math.random()-.5)*80;if(Math.abs(x)<38&&Math.abs(z)<22)continue;const shrub=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.6,0),leaf);shrub.position.set(x,.45,z);shrub.scale.y=.7;scene.add(shrub)}
-function updateCamera(){const sin=Math.sin(phi);camera.position.set(target.x+radius*sin*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*sin*Math.cos(theta));camera.lookAt(target)}
+function focusPoint(title,description,x,y,z,r=24){target.set(x,y,z);radius=r;phi=.92;autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';document.querySelector('#hudTitle').textContent=title;document.querySelector('#hudText').textContent=description;updateCamera()}\nfunction updateCamera(){const sin=Math.sin(phi);camera.position.set(target.x+radius*sin*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*sin*Math.cos(theta));camera.lookAt(target)}
 updateCamera();
 let down=false,px=0,py=0,lastTouch=0,pinchStart=0;
 renderer.domElement.addEventListener('pointerdown',e=>{down=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
@@ -85,13 +85,13 @@ renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(15,Math.min(90,
 document.querySelector('#home').onclick=()=>{target.set(0,2,0);radius=39;theta=.65;phi=1.02;updateCamera()};
 document.querySelector('#near').onclick=()=>{radius=Math.max(15,radius-5);updateCamera()};
 document.querySelector('#far').onclick=()=>{radius=Math.min(90,radius+5);updateCamera()};
-document.querySelector('#rotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.textContent='Rotación: '+(autoRotate?'activada':'pausada')};document.querySelector('#ground').onclick=()=>{phi=.78;radius=27;target.set(0,1.3,0);autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';updateCamera()};
+document.querySelector('#rotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.textContent='Rotación: '+(autoRotate?'activada':'pausada')};document.querySelector('#ground').onclick=()=>{phi=.78;radius=27;target.set(0,1.3,0);autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';document.querySelector('#hudTitle').textContent='Recorrido a nivel del rancho';document.querySelector('#hudText').textContent='Vista baja para observar el ganado y las instalaciones desde una perspectiva más cercana.';updateCamera()};\ndocument.querySelector('#barnView').onclick=()=>focusPoint('Establo principal','Vista cercana del establo y su área de trabajo. Próximamente tendrá interacción con instalaciones reales de la partida.',-14,2,1,19);\ndocument.querySelector('#herdView').onclick=()=>focusPoint('Área de ganado','Observa los animales del escenario de demostración. Sus modelos y movimientos se seguirán mejorando.',-17,1,0,25);\ndocument.querySelector('#pondView').onclick=()=>focusPoint('Laguna del rancho','Vista de la laguna y su orilla natural. Este escenario es demostrativo y todavía no modifica recursos ni datos guardados.',39,1,-4,20);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();
 if(autoRotate&&!down){theta+=.00035}
 sun.position.x=-28+Math.sin(t*.04)*7;
-herd.forEach((a,i)=>{a.head.rotation.z=Math.sin(t*1.25+a.phase)*.055;a.group.position.y=Math.sin(t*.9+a.phase)*.025});
+herd.forEach((a,i)=>{a.head.rotation.z=Math.sin(t*1.25+a.phase)*.055;a.tail.rotation.x=Math.sin(t*2+a.phase)*.35;a.tail.rotation.z=-.65+Math.sin(t*1.7+a.phase)*.12;a.group.position.y=Math.sin(t*.9+a.phase)*.025});
 pond.material.opacity=.82+Math.sin(t*1.1)*.045;
 renderer.render(scene,camera)}animate();
 document.querySelector('#loading').classList.add('hide');
