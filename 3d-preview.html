@@ -17,8 +17,8 @@ h1{font-size:clamp(17px,2.4vw,27px);margin:0;text-shadow:0 2px 8px #000;letter-s
 <body>
 <div id="world"></div>
 <div class="top"><div><h1>IMPERIO GANADERO</h1><div class="sub">PROTOTIPO DE RANCHO 3D · EXPLORACIÓN LIBRE</div></div>
-<div class="tools"><button id="home">Vista general</button><button id="near">Acercar</button><button id="far">Alejar</button><button id="rotate">Rotación: activada</button><button id="ground">Vista baja</button><button id="barnView">Establo</button><button id="herdView">Ganado</button><button id="pondView">Laguna</button></div></div>
-<div class="hud"><b id="hudTitle">Rancho Las Palmas · Vista 3D</b><p id="hudText">Explora el rancho con la cámara libre. Usa los nuevos puntos de vista para visitar el establo, el ganado y la laguna. Esta maqueta sigue aislada de tu partida guardada.</p></div>
+<div class="tools"><button id="home">Vista general</button><button id="near">Acercar</button><button id="far">Alejar</button><button id="rotate">Rotación: pausada</button><button id="ground">Vista baja</button><button id="barnView">Establo</button><button id="herdView">Ganado</button><button id="pondView">Laguna</button></div></div>
+<div class="hud"><b id="hudTitle">Rancho Las Palmas · Vista 3D</b><p id="hudText">PC: arrastra para girar y usa la rueda para acercar. Celular: desliza para girar y pellizca para acercar o alejar. Usa los botones para visitar el establo, el ganado y la laguna. Esta maqueta no modifica tu partida guardada.</p></div>
 <div id="loading"><div class="loader">🌿 Preparando el rancho 3D…<p style="font-size:12px;color:#d7c9a5">Cargando escenario y modelos</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -159,10 +159,12 @@ for(let i=0;i<45;i++){const x=(Math.random()-.5)*90,z=(Math.random()-.5)*80;if(M
 function focusPoint(title,description,x,y,z,r=24){target.set(x,y,z);radius=r;phi=.92;autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';document.querySelector('#hudTitle').textContent=title;document.querySelector('#hudText').textContent=description;updateCamera()}
 function updateCamera(){const sin=Math.sin(phi);camera.position.set(target.x+radius*sin*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*sin*Math.cos(theta));camera.lookAt(target)}
 updateCamera();
-let down=false,px=0,py=0,lastTouch=0,pinchStart=0;
-renderer.domElement.addEventListener('pointerdown',e=>{down=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-px)*.006;phi=Math.max(.28,Math.min(1.48,phi+(e.clientY-py)*.005));px=e.clientX;py=e.clientY;updateCamera()});
-renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointercancel',()=>down=false);
+let down=false,px=0,py=0;const pointers=new Map();let pinchDistance=0;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+renderer.domElement.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){down=true;px=e.clientX;py=e.clientY}else if(pointers.size===2){down=false;const pts=[...pointers.values()];pinchDistance=distance(pts[0],pts[1])}renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const pts=[...pointers.values()],d=distance(pts[0],pts[1]);if(pinchDistance>0){radius=Math.max(15,Math.min(90,radius+(pinchDistance-d)*.055));updateCamera()}pinchDistance=d;return}if(!down)return;theta-=(e.clientX-px)*.006;phi=Math.max(.28,Math.min(1.48,phi+(e.clientY-py)*.005));px=e.clientX;py=e.clientY;updateCamera()});
+function releasePointer(e){pointers.delete(e.pointerId);if(pointers.size===0){down=false;pinchDistance=0}else if(pointers.size===1){const p=[...pointers.values()][0];px=p.x;py=p.y;down=true}}
+renderer.domElement.addEventListener('pointerup',releasePointer);renderer.domElement.addEventListener('pointercancel',releasePointer);
 renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(15,Math.min(90,radius+e.deltaY*.035));updateCamera()},{passive:true});
 document.querySelector('#home').onclick=()=>{target.set(0,2,0);radius=54;theta=.65;phi=.98;autoRotate=false;document.querySelector('#rotate').textContent='Rotación: pausada';document.querySelector('#hudTitle').textContent='Rancho Las Palmas · Vista panorámica';document.querySelector('#hudText').textContent='Vista amplia del rancho. Arrastra para girar la cámara y usa la rueda del ratón para acercarte.';updateCamera()};
 document.querySelector('#near').onclick=()=>{radius=Math.max(15,radius-5);updateCamera()};
