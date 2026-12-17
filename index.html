@@ -36,7 +36,7 @@ function startTrip(){
  const bulls=s.animals.filter(a=>a.kind==='Toro');
  if(!bulls.length)return msg('Necesitas un toro para competir.');
  if(s.money<150)return msg('Necesitas 150 monedas para inscribir al toro.');
- if(Date.now()>s.eventAt-150000)return msg('Ya no hay tiempo suficiente para llegar una hora antes. Prepara el próximo evento.');
+ if(Date.now()>s.eventAt-150000){s.eventAt=Date.now()+5*60*1000;save();render();return msg('Se programó una nueva fecha de demostración. Vuelve a iniciar el viaje.');}
  const chosen=s.toroElegido?bulls.find(a=>a.id===s.toroElegido):bulls[0];
  s.money-=150;s.trip={status:'traveling',bullId:chosen.id,bullName:chosen.name,startedAt:Date.now(),arrivesAt:Date.now()+90000,corral:'Corral '+(Math.floor(Math.random()*8)+1),water:false,feed:false,rest:false};
  save();render();msg(chosen.name+' salió de Veracruz rumbo a Jalisco.');
